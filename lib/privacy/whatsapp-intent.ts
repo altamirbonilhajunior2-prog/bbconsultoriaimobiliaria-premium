@@ -12,7 +12,8 @@ export async function recordWhatsAppIntent(input: { interactionId: string; prope
   const sourcePage = operationalSource(input.sourcePage);
   return prisma.$transaction(async (tx) => {
     // Lock by operation, not page/visitor. Retries do not allocate new contacts.
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${input.interactionId}, 0))`;
+    // PostgreSQL void cannot be decoded as a Prisma query result.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${input.interactionId}, 0))`;
     const existing = await tx.$queryRaw<{ id: number }[]>`SELECT "id" FROM "WhatsAppLeadIntent" WHERE "interactionId" = ${input.interactionId}::uuid`;
     if (existing.length) return { id: existing[0].id, created: false };
     const property = input.propertyCode ? await tx.property.findFirst({ where: { code: input.propertyCode }, select: { id: true, code: true } }) : null;

@@ -10,14 +10,22 @@ import { interactionId } from "./whatsapp-intent";
 test("WhatsApp retries share one record while unrelated interactions remain distinct", async () => {
   const records = new Map<string, { id: number; sourcePage: string; propertyId: number; propertyCode: string }>();
   let propertyReads = 0;
+  let lockExecutions = 0;
   let queue: Promise<unknown> = Promise.resolve();
   const tx = {
+    async $executeRaw(sql: TemplateStringsArray, ...values: unknown[]) {
+      assert.match(sql.join("?"), /pg_advisory_xact_lock/);
+      assert.equal(typeof values[0], "string");
+      lockExecutions++;
+      return 1;
+    },
     property: { async findFirst({ where }: { where: { code: string } }) {
       propertyReads++; return { id: where.code === "BB1" ? 1 : 2, code: where.code };
     } },
     async $queryRaw(sql: TemplateStringsArray, ...values: unknown[]) {
       const query = sql.join("?");
-      if (query.includes("pg_advisory_xact_lock")) return [];
+      // Match the production adapter: a query result containing void is unsupported.
+      if (query.includes("pg_advisory_xact_lock")) throw new Error("UnsupportedNativeDataType: void");
       const key = values[0] as string;
       if (query.startsWith("SELECT")) return records.has(key) ? [records.get(key)] : [];
       if (!query.startsWith("INSERT")) throw new Error("Unexpected query");
@@ -53,6 +61,7 @@ test("WhatsApp retries share one record while unrelated interactions remain dist
   assert.equal(records.get(otherProperty.interactionId)?.propertyCode, "BB2");
   assert.equal(records.get(input.interactionId)?.propertyId, 1);
   assert.equal(records.size, 3);
+  assert.equal(lockExecutions, 4);
 });
 test("interaction ids reject malformed input and never derive identity from source page", () => {
   const id = randomUUID(); assert.equal(interactionId(id.toUpperCase()), id);

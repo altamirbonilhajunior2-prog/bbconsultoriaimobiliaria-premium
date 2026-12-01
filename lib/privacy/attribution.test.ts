@@ -70,7 +70,10 @@ test("operational page excludes campaign parameters and nonpublic paths", () => 
 test("lead API keeps contact and operational page without consent does not persist attribution", async () => {
   let saved: Record<string, unknown> | undefined;
   const tx = {
-    $queryRawUnsafe: async () => undefined,
+    $executeRaw: async (sql: TemplateStringsArray) => {
+      assert.match(sql.join("?"), /pg_advisory_xact_lock/);
+      return 1;
+    },
     agent: { findMany: async () => [] },
     portalLead: {
       findFirst: async () => null,
@@ -159,7 +162,10 @@ test("lead route submits campaigns to the server verifier only after operational
   let created = false;
   let verified = false;
   const tx = {
-    $queryRawUnsafe: async () => undefined,
+    $executeRaw: async (sql: TemplateStringsArray) => {
+      assert.match(sql.join("?"), /pg_advisory_xact_lock/);
+      return 1;
+    },
     agent: { findMany: async () => [] },
     portalLead: { findFirst: async () => null, create: async () => { created = true; return { id: 19 }; } },
   };
