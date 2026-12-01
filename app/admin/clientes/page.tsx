@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getAccessContext } from "../../../lib/admin/access";
 import { prisma } from "../../../lib/prisma";
 import { contactSearchSql } from "../../../lib/admin/contact-search";
+import { GOOGLE_ADS_SOURCE_PREFIX } from "../../../lib/leads/google-ads";
 
 import ConvertLeadButton from "./ConvertLeadButton";
 import DeleteLeadButton from "./DeleteLeadButton";
@@ -830,7 +831,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
 
                           <p className="mt-4 text-xs text-zinc-500">
                             Origem:{" "}
-                            {getSourceLabel(
+                            {lead.sourcePage.startsWith(GOOGLE_ADS_SOURCE_PREFIX) ? "Google Ads · Formulário de interesse" : getSourceLabel(
                               lead.utmSource,
                               lead.utmCampaign,
                             )}
