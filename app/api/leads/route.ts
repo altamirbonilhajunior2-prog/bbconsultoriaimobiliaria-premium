@@ -381,9 +381,8 @@ export async function POST(
   const lead =
     await prisma.$transaction(
       async (tx) => {
-        await tx.$queryRawUnsafe(
-          "SELECT pg_advisory_xact_lock(2026093001)",
-        );
+        // The lock returns PostgreSQL void; execute it without decoding a result row.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(2026093001)`;
 
         // Recheck after the allocation lock: concurrent submissions may pass the fast lookup together.
         const duplicate = await tx.portalLead.findFirst({

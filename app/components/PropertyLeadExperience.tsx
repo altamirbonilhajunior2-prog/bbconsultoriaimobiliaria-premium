@@ -195,7 +195,7 @@ export default function PropertyLeadExperience({
         );
 
       const result =
-        (await response.json()) as {
+        (await response.json().catch(() => ({}))) as {
           success?: boolean;
           error?: string;
         };
