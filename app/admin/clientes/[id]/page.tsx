@@ -2,6 +2,8 @@ import Link from "next/link";
 import ProposalLinks from "../../ProposalLinks";
 import { openClientProposal } from "./open-proposal";
 import DeleteTimelineEventButton from "./DeleteTimelineEventButton";
+import AttendanceForm from "./AttendanceForm";
+import { attendanceHeading } from "../../../../lib/clients/attendance";
 import {
   notFound,
   redirect,
@@ -1359,6 +1361,7 @@ export default async function ClientePage({
             </article>
           </div>
           <div className="space-y-6">
+            <AttendanceForm clientId={client.id} />
             <article className="border border-amber-500/20 bg-[#0a0a0a] p-6 lg:p-8">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400">
                 Registrar atendimento
@@ -1552,6 +1555,9 @@ export default async function ClientePage({
                         formatCurrency(
                           event.amount,
                         );
+                      const attendanceLabel = attendanceHeading(event.type, event.description);
+                      const eventLabel = attendanceLabel ?? commercialEventLabels[event.type];
+                      const eventDescription = attendanceLabel ? event.description?.slice(attendanceLabel.length + 2) : event.description;
                       return (
                         <div
                           key={event.id}
@@ -1571,10 +1577,7 @@ export default async function ClientePage({
                             <div className="flex flex-wrap items-center gap-3">
                               <p className="font-semibold text-white">
                                 {
-                                  commercialEventLabels[
-                                    event
-                                      .type
-                                  ]
+                                  eventLabel
                                 }
                               </p>
                               <span className="text-xs text-zinc-600">
@@ -1613,11 +1616,11 @@ export default async function ClientePage({
                             {event.description ? (
                               <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-zinc-400">
                                 {
-                                  event.description
+                                  eventDescription
                                 }
                               </p>
                             ) : null}
-                            {access.isAdmin && <DeleteTimelineEventButton clientId={client.id} eventId={event.id} label={commercialEventLabels[event.type]} />}
+                            {access.isAdmin && <DeleteTimelineEventButton clientId={client.id} eventId={event.id} label={eventLabel} />}
                             {event.agent ? (
                               <p className="mt-3 text-xs text-zinc-600">
                                 Responsável:{" "}
