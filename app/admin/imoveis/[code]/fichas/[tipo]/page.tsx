@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { getAccessContext } from "../../../../../../lib/admin/access";
 import { prisma } from "../../../../../../lib/prisma";
 import PrintControls from "./PrintControls";
+import ShareSigningControls from "./ShareSigningControls";
 import ProposalLinks from "../../../../ProposalLinks";
 import { InvalidProposalSource, resolveProposalSource } from "../../../../../../lib/admin/proposal-source";
 import SignaturePad from "./SignaturePad";
@@ -614,6 +615,8 @@ export default async function PrintableSheetPage({
         fillable={isVisitSheet || isProposalSheet || isRentalProposalSheet}
         propertyCode={property.code}
       />
+
+      {(isVisitSheet || isProposalSheet || isRentalProposalSheet) && <ShareSigningControls code={property.code} kind={tipo} />}
 
       {scheduledVisit && <div className="mx-auto max-w-[210mm] pb-4 print:hidden">
         <ProposalLinks code={property.code} purpose={property.purpose} visitId={scheduledVisit.id} />

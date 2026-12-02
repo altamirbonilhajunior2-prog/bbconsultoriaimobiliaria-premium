@@ -43,7 +43,7 @@ export function isPublicPath(input: string): boolean {
       return false;
     }
     const normalized = path.replace(/\/+$/, "").toLowerCase();
-    return !["/admin", "/login-admin", "/api"].some(
+    return !["/admin", "/login-admin", "/api", "/assinar"].some(
       (prefix) => normalized === prefix || normalized.startsWith(prefix + "/"),
     );
   } catch {
