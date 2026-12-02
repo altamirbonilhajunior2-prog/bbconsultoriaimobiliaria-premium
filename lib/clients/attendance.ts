@@ -29,7 +29,7 @@ export function attendanceHeading(type: string, description: string | null) {
 }
 
 export async function insertAttendance(
-  tx: Pick<Prisma.TransactionClient, "client" | "property" | "commercialEvent">,
+  tx: Pick<Prisma.TransactionClient, "client" | "property" | "commercialEvent" | "portalLead">,
   clientId: number,
   input: ReturnType<typeof parseAttendance>,
   access: { isAdmin: boolean; agentId: number | null },
@@ -42,8 +42,24 @@ export async function insertAttendance(
   if (!client) throw new AttendanceError("Cliente não encontrado ou sem permissão para registrar atendimento.");
   const property = input.propertyCode ? await tx.property.findUnique({ where: { code: input.propertyCode }, select: { id: true } }) : null;
   if (input.propertyCode && !property) throw new AttendanceError("Imóvel não encontrado. Confira o código informado.");
+  // A historical attendance must not consume a newer inquiry or another agent's lead.
+  const leadWhere: Prisma.PortalLeadWhereInput = {
+    clientId: client.id, status: "NOVO", createdAt: { lte: input.eventAt },
+    ...(access.isAdmin ? {} : { agentId: access.agentId ?? -1 }),
+    ...(property ? { OR: [{ propertyId: property.id }, { propertyId: null, propertyCode: "GERAL" }] } : {}),
+  };
+  const leads = await tx.portalLead.findMany({ where: leadWhere, select: { id: true, contactedAt: true } });
+  const contactedIds: number[] = [];
+  for (const lead of leads) {
+    const result = await tx.portalLead.updateMany({
+      where: { ...leadWhere, id: lead.id },
+      data: { status: "CONTATADO", contactedAt: lead.contactedAt ?? input.eventAt },
+    });
+    if (result.count) contactedIds.push(lead.id);
+  }
   return tx.commercialEvent.create({ data: {
     clientId: client.id, agentId: access.agentId, type: "CONTATO_REALIZADO",
+    ...(contactedIds.length === 1 ? { leadId: contactedIds[0] } : {}),
     description: input.description, eventAt: input.eventAt,
     ...(property ? { properties: { create: [{ propertyId: property.id }] } } : {}),
   }, select: { id: true } });
