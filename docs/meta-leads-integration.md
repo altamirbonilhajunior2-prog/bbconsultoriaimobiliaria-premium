@@ -7,7 +7,7 @@ Configuração no servidor (nunca no código ou navegador público):
 - `META_LEADS_ENABLED=true` somente após testes. Sem isso, POST retorna 503 para permitir reentrega.
 - `META_LEADS_PAGE_ID`: Página autorizada.
 - `META_LEADS_PAGE_TOKEN`: token de Página duradouro com permissões de recuperação de leads.
-- `META_LEADS_APP_SECRET`: segredo do aplicativo que envia os eventos; pode reutilizar `WHATSAPP_META_APP_SECRET` **somente se for o mesmo app B&B Íris**.
+- `META_LEADS_APP_SECRET`: segredo do aplicativo exclusivo B&B CRM Leads que envia os eventos. Não reutilizar nem modificar as credenciais da Íris/WhatsApp.
 - `META_LEADS_VERIFY_TOKEN`: valor aleatório exclusivo para validar o callback.
 - `META_LEADS_FORMS`: JSON que permite apenas os formulários revisados, exemplo `{"FORM_ID":{"label":"Jaguary","propertyCode":"BBC062"},"OTHER_FORM_ID":{"label":"Portal","propertyCode":"GERAL"}}`.
 

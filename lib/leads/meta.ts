@@ -15,7 +15,7 @@ export function metaConfig(env: Record<string, string | undefined>): MetaConfig 
   try {
     const pageId = metaId(env.META_LEADS_PAGE_ID);
     const token = env.META_LEADS_PAGE_TOKEN?.trim();
-    const secret = (env.META_LEADS_APP_SECRET || env.WHATSAPP_META_APP_SECRET)?.trim();
+    const secret = env.META_LEADS_APP_SECRET?.trim();
     const verifyToken = env.META_LEADS_VERIFY_TOKEN?.trim();
     const raw: unknown = JSON.parse(env.META_LEADS_FORMS || "{}");
     if (!pageId || !token || !secret || !verifyToken || !record(raw) || !Object.keys(raw).length || Object.keys(raw).length > 10) return null;
