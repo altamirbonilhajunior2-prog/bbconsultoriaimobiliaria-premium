@@ -72,16 +72,17 @@ export function parseMetaLead(raw: unknown, event: MetaEvent, form: MetaForm) {
     const key = text(field.name, 180);
     if (key) fields.set(key, field.values.map(v => text(v, 1000)).filter(Boolean).join("; ").slice(0, 2000));
   }
-  const name = (fields.get("full_name") || [fields.get("first_name"), fields.get("last_name")].filter(Boolean).join(" ")).slice(0, 120);
-  const rawPhone = fields.get("phone_number") || "";
+  // Meta can export the form's contact fields with localized Portuguese keys.
+  const name = (fields.get("full_name") || fields.get("nome_completo") || [fields.get("first_name"), fields.get("last_name")].filter(Boolean).join(" ")).slice(0, 120);
+  const rawPhone = fields.get("phone_number") || fields.get("telefone") || "";
   // Meta's official testing tool uses these literal dummy fields. Never assign
   // or contact them as real customers, and never infer test status from no ad ID.
-  const test = /^<*test lead: dummy data for full_name>*$/i.test(name) && /^<*test lead: dummy data for phone_number>*$/i.test(rawPhone);
+  const test = /^<*test lead: dummy data for (?:full_name|nome_completo)>*$/i.test(name) && /^<*test lead: dummy data for (?:phone_number|telefone)>*$/i.test(rawPhone);
   const phone = test ? "00000000" : rawPhone.replace(/[\s()+.-]/g, "");
   if (!name || !/^\d{8,15}$/.test(phone)) throw new Error("Name and phone required");
   const notes = [test ? "TESTE META ADS — NÃO É CLIENTE. Teste oficial de entrega ao CRM." : "Contato recebido pelo formulário do Meta Ads.", `Campanha/formulário: ${form.label}`, `form_id: ${event.formId}`];
   for (const key of ["ad_id", "campaign_id", "adset_id"]) if (metaId(raw[key])) notes.push(`${key}: ${metaId(raw[key])}`);
-  for (const [key, value] of fields) if (!["full_name", "first_name", "last_name", "phone_number"].includes(key)) notes.push(`${key === "email" ? "E-mail" : key.replaceAll("_", " ")}: ${value}`);
+  for (const [key, value] of fields) if (!["full_name", "nome_completo", "first_name", "last_name", "phone_number", "telefone"].includes(key)) notes.push(`${key === "email" ? "E-mail" : key.replaceAll("_", " ")}: ${value}`);
   const submittedAt = new Date(text(raw.created_time, 80));
   if (!Number.isFinite(submittedAt.getTime())) throw new Error("Submission date required");
   return { sourcePage: metaSource(event), name: test ? "TESTE META ADS - NÃO É CLIENTE" : name, phone, notes: notes.join("\n"), submittedAt, test, ...form };

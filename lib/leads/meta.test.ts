@@ -58,6 +58,29 @@ test("Meta busca só no Graph API e mantém credenciais fora do URL e das respos
   assert.equal((await retrieveMetaLead(event, config, fetcher)).name, "Cliente sintético");
   await assert.rejects(retrieveMetaLead(event, config, (async () => new Response("denied", { status: 403 })) as typeof fetch));
 });
+
+test("Formulário Pátio aceita campos em português e distingue o teste oficial de clientes reais", async () => {
+  const form = { label: "Pátio SJC", propertyCode: "BBA002" };
+  const data = raw();
+  data.field_data[0].name = "nome_completo";
+  data.field_data[1].name = "telefone";
+  const lead = parseMetaLead(data, event, form);
+  assert.equal(lead.name, "Cliente sintético");
+  assert.equal(lead.phone, "5512999990000");
+  assert.equal(lead.propertyCode, "BBA002");
+  assert.equal(lead.test, false);
+  assert.doesNotMatch(lead.notes, /nome completo:|telefone:/);
+  const deps = { ...dependencies(), retrieve: async () => parseMetaLead(data, event, form) };
+  assert.equal((await handleMetaLead(request(payload()), deps)).status, 200);
+  data.field_data[1].values = ["<test lead: dummy data for telefone>"];
+  assert.throws(() => parseMetaLead(data, event, form), /Name and phone required/);
+  data.field_data[0].values = ["<test lead: dummy data for nome_completo>"];
+  const dummy = parseMetaLead(data, event, form);
+  assert.equal(dummy.test, true);
+  assert.equal(dummy.phone, "00000000");
+  assert.equal(dummy.name, "TESTE META ADS - NÃO É CLIENTE");
+  assert.equal((await handleMetaLead(request(payload()), { ...deps, testOnly: true })).status, 200);
+});
 test("Meta repete falhas sem confirmar perda de contato e pula entregas concluídas", async () => {
   const saved = new Set<string>(); let fetches = 0; let fail = true;
   const second = { ...event, id: "1002", formId: "789" };
