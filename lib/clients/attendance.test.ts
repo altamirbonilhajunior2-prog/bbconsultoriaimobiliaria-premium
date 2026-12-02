@@ -39,6 +39,7 @@ test("verifica a carteira no servidor e grava somente um evento, sem mudar visit
   const tx = {
     client: { findFirst: async (args: { where: unknown }) => { scopes.push(args.where); return allowed ? { id: 3 } : null; } },
     property: { findUnique: async () => propertyExists ? { id: 23 } : null },
+    portalLead: { findMany: async () => [] },
     commercialEvent: { create: async (args: { data: Record<string, unknown> }) => { writes.push(args); return { id: 45 }; } },
   } as unknown as Parameters<typeof insertAttendance>[0];
   const input = parseAttendance(form({ kind: "Retorno", propertyCode: "BBA023" }), now);

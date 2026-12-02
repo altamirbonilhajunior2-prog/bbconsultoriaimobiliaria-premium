@@ -19,6 +19,7 @@ export async function registerAttendance(clientId: number, _state: AttendanceSta
   }
   revalidatePath(`/admin/clientes/${clientId}`);
   revalidatePath("/admin/clientes");
+  revalidatePath("/admin");
   if (input.propertyCode) revalidatePath(`/admin/imoveis/${input.propertyCode.toLowerCase()}`);
   return { savedId: saved.id };
 }
