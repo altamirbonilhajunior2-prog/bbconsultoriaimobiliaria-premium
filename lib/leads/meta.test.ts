@@ -86,3 +86,25 @@ test("Meta grava uma vez por lead, vincula Jaguary e não altera clientes nem at
   data.notes = "Anotação preservada";
   await saveMetaLead(prisma,lead); assert.equal(data.notes,"Anotação preservada");
 });
+
+test("Modo de teste só grava dados fictícios oficiais e mantém contatos reais pendentes", async () => {
+  const saved: ReturnType<typeof parseMetaLead>[] = [];
+  let dummy = false;
+  const deps = { ...dependencies(), testOnly: true, retrieve: async (e: MetaEvent) => {
+    const data = raw(e);
+    if (dummy) {
+      data.field_data[0].values = ["<test lead: dummy data for full_name>"];
+      data.field_data[1].values = ["<test lead: dummy data for phone_number>"];
+    }
+    return parseMetaLead(data, e, config.forms[e.formId]);
+  }, save: async (lead: ReturnType<typeof parseMetaLead>) => { saved.push(lead); } };
+  assert.equal((await handleMetaLead(request(payload()), deps)).status, 503);
+  assert.equal(saved.length, 0);
+  dummy = true;
+  assert.equal((await handleMetaLead(request(payload()), deps)).status, 200);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].test, true);
+  dummy = false;
+  assert.equal((await handleMetaLead(request(payload()), { ...deps, testOnly: false })).status, 200);
+  assert.equal(saved.length, 2);
+});

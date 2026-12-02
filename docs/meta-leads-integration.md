@@ -5,6 +5,7 @@ Endpoint independente: `GET/POST /api/meta-ads-leads`. Não alterar o webhook Wh
 Configuração no servidor (nunca no código ou navegador público):
 
 - `META_LEADS_ENABLED=true` somente após testes. Sem isso, POST retorna 503 para permitir reentrega.
+- `META_LEADS_ENABLED=test` permite validar o callback público apenas com dados fictícios oficiais da Meta. Contatos reais retornam 503, sem gravação, até a ativação após validação. A assinatura, Página e formulários continuam obrigatórios.
 - `META_LEADS_PAGE_ID`: Página autorizada.
 - `META_LEADS_PAGE_TOKEN`: token de Página duradouro com permissões de recuperação de leads.
 - `META_LEADS_APP_SECRET`: segredo do aplicativo exclusivo B&B CRM Leads que envia os eventos. Não reutilizar nem modificar as credenciais da Íris/WhatsApp.

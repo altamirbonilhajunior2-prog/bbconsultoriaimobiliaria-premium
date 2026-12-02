@@ -115,7 +115,7 @@ export async function saveMetaLead(prisma: PrismaClient, lead: ReturnType<typeof
   });
 }
 export async function handleMetaLead(request: Request, dependencies: {
-  config: MetaConfig | null; enabled: boolean;
+  config: MetaConfig | null; enabled: boolean; testOnly?: boolean;
   exists: (source: string) => Promise<boolean>;
   retrieve: (event: MetaEvent, config: MetaConfig) => Promise<ReturnType<typeof parseMetaLead>>;
   save: (lead: ReturnType<typeof parseMetaLead>) => Promise<unknown>;
@@ -144,7 +144,11 @@ export async function handleMetaLead(request: Request, dependencies: {
       // Retries skip completed deliveries, allowing a large batch to progress.
       if (Date.now() - start > 40000) return response(503, "Retry remaining deliveries");
       if (await dependencies.exists(metaSource(event))) continue;
-      await dependencies.save(await dependencies.retrieve(event, config));
+      const lead = await dependencies.retrieve(event, config);
+      // Allow official dummy leads to validate delivery before enabling real contacts.
+      // Real contacts receive a retryable response and are never saved in test mode.
+      if (dependencies.testOnly && !lead.test) return response(503, "Real lead delivery not enabled");
+      await dependencies.save(lead);
     }
     return response(200, "EVENT_RECEIVED");
   } catch {

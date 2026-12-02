@@ -10,7 +10,8 @@ export function GET(request: Request) {
 }
 export function POST(request: Request) {
   return handleMetaLead(request, {
-    config: metaConfig(process.env), enabled: process.env.META_LEADS_ENABLED === "true",
+    config: metaConfig(process.env), enabled: ["true", "test"].includes(process.env.META_LEADS_ENABLED || ""),
+    testOnly: process.env.META_LEADS_ENABLED === "test",
     exists: async sourcePage => !!await prisma.portalLead.findFirst({ where: { sourcePage }, select: { id: true } }),
     retrieve: retrieveMetaLead, save: lead => saveMetaLead(prisma, lead),
   });
