@@ -1,11 +1,11 @@
 import { PDFDocument, PDFHexString, PDFName, StandardFonts, rgb } from "pdf-lib";
 import type { SheetItem, SheetModel } from "./sheet-model";
 
-export async function createFillableSheet(model: SheetModel, logoBytes: Uint8Array) {
+export async function createFillableSheet(model: SheetModel, logoBytes: Uint8Array, receipt?: { id: string; at: Date }) {
   const doc = await PDFDocument.create();
   doc.setTitle(`${model.title} - ${model.code} | B&B Consultoria Imobiliária`);
   doc.setAuthor("B&B Consultoria Imobiliária");
-  doc.setSubject("Ficha preenchível. Assinatura manuscrita com Preencher e assinar em leitor compatível.");
+  doc.setSubject(receipt ? "Ficha concluída com assinaturas manuscritas no navegador." : "Ficha preenchível. Assinatura manuscrita com Preencher e assinar em leitor compatível.");
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const logo = await doc.embedPng(logoBytes);
@@ -41,8 +41,8 @@ export async function createFillableSheet(model: SheetModel, logoBytes: Uint8Arr
     text(`Imóvel ${model.code}`,margin+86,height-89,10);
     page.drawLine({start:{x:margin,y:height-114},end:{x:width-margin,y:height-114},thickness:1.5,color:gold});
     y=height-133;
-    text("Preencha os campos em um leitor de PDF compatível e salve uma cópia.",margin,y,8);y-=13;
-    text("Para assinar com o dedo: use Preencher e assinar (ex.: Adobe Acrobat Reader).",margin,y,8);y-=25;
+    text(receipt ? "Ficha concluída com assinaturas manuscritas no navegador." : "Preencha os campos em um leitor de PDF compatível e salve uma cópia.",margin,y,8);y-=13;
+    text(receipt ? `Registro: ${receipt.id}` : "Para assinar com o dedo: use Preencher e assinar (ex.: Adobe Acrobat Reader).",margin,y,8);y-=25;
   }
   header();
   function room(amount: number) {if(y-amount<56){page=doc.addPage([width,height]);header();}}
@@ -105,15 +105,19 @@ export async function createFillableSheet(model: SheetModel, logoBytes: Uint8Arr
     }
     y-=10;
   }
-  for (const note of model.notes || []) {
+  const finalNotes = [...(model.notes || [])];
+  if (receipt) finalNotes.push(`Concluída em ${new Intl.DateTimeFormat("pt-BR", {dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"}).format(receipt.at)} (Brasília). Registro ${receipt.id}.`);
+  for (const note of finalNotes) {
     for (const line of lines(note,content,8)) {room(12);text(line,margin,y,8);y-=12;}
     y-=8;
   }
   const pages=doc.getPages();
   pages.forEach((p,i)=>{
     p.drawText(`B&B Consultoria Imobiliária | ${model.code} | ${i+1}/${pages.length}`,{x:margin,y:31,size:8,font,color:gray});
-    p.drawText("Alterações no PDF não atualizam o CRM. Guarde este documento com segurança.",{x:margin,y:18,size:7,font,color:gray});
+    p.drawText(receipt ? "Cópia final das assinaturas. O registro não altera automaticamente as etapas comerciais." : "Alterações no PDF não atualizam o CRM. Guarde este documento com segurança.",{x:margin,y:18,size:7,font,color:gray});
   });
   form.updateFieldAppearances(font);
-  return doc.save();
+  // A completed signed snapshot must not leave financial terms editable.
+  if (receipt) { form.flatten(); doc.catalog.delete(PDFName.of("AcroForm")); }
+  return doc.save({ useObjectStreams: !receipt });
 }

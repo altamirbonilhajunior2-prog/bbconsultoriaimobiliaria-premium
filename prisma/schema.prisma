@@ -512,6 +512,23 @@ model PropertyRentalProposal {
   @@index([tenantName])
 }
 
+model SheetSigningLink {
+  id           String    @id @default(uuid()) @db.Uuid
+  tokenHash    String    @unique @db.VarChar(64)
+  propertyCode String    @db.VarChar(30)
+  createdBy    String    @db.VarChar(180)
+  kind         String    @db.VarChar(30)
+  model        Json
+  signedPdf    Bytes?
+  completedAt  DateTime?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([propertyCode, createdBy])
+  @@index([expiresAt])
+}
+
 model CommercialEvent {
   id Int @id @default(autoincrement())
 

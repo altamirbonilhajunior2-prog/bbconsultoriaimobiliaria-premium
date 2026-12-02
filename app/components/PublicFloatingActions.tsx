@@ -13,7 +13,7 @@ export default function PublicFloatingActions() {
     pathname.startsWith("/admin/") ||
     pathname === "/login-admin";
 
-  if (isAdminRoute || pathname === "/teste-consentimento") {
+  if (isAdminRoute || pathname === "/teste-consentimento" || pathname === "/assinar" || pathname.startsWith("/assinar/")) {
     return null;
   }
 
