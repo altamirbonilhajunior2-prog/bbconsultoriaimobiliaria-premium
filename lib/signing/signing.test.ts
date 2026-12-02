@@ -71,6 +71,8 @@ test("PDF final inclui as duas imagens e conserva os termos sem campos editávei
     assert.equal(signed.sections[0].items[1].value, model.sections[0].items[1].value);
     const bytes = await signingPdf(signed, { id: "00000000-0000-4000-8000-000000000001", at: new Date("2026-12-02T15:00:00Z") });
     const doc = await PDFDocument.load(bytes);
+    assert.equal(doc.catalog.has(PDFName.of("AcroForm")), false);
+    for (const page of doc.getPages()) assert.equal(page.node.has(PDFName.of("Annots")), false);
     assert.equal(doc.getForm().getFields().length, 0);
     const resources = doc.getPages().map(page => page.node.Resources()?.lookup(PDFName.of("XObject"))?.toString() || "").join(" ");
     assert.match(resources, /Image/);

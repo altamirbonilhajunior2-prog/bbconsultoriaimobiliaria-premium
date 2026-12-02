@@ -118,6 +118,12 @@ export async function createFillableSheet(model: SheetModel, logoBytes: Uint8Arr
   });
   form.updateFieldAppearances(font);
   // A completed signed snapshot must not leave financial terms editable.
-  if (receipt) { form.flatten(); doc.catalog.delete(PDFName.of("AcroForm")); }
+  if (receipt) {
+    form.flatten();
+    // These generated sheets contain only form annotations. Remove widget
+    // references left behind by flattening so PDF readers find no dangling refs.
+    for (const completedPage of pages) completedPage.node.delete(PDFName.of("Annots"));
+    doc.catalog.delete(PDFName.of("AcroForm"));
+  }
   return doc.save({ useObjectStreams: !receipt });
 }
