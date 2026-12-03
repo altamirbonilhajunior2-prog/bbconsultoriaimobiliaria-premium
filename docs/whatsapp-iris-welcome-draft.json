@@ -1,0 +1,55 @@
+{
+  "state": "DRAFT_NOT_ACTIVE",
+  "reviewedOn": "2026-12-03",
+  "activationAuthorized": false,
+  "sendMessages": false,
+  "templateSubmission": {
+    "name": "bb_iris_boas_vindas_v1",
+    "language": "pt_BR",
+    "category": "MARKETING",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Olá, {{1}}! Sou a Íris, assistente virtual da B&B Consultoria Imobiliária. Recebemos seu interesse em nosso atendimento imobiliário. Como posso ajudar?\n\nSe preferir não receber mensagens, responda SAIR.",
+        "example": { "body_text": [["Leticia"]] }
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          { "type": "QUICK_REPLY", "text": "Comprar" },
+          { "type": "QUICK_REPLY", "text": "Alugar" },
+          { "type": "QUICK_REPLY", "text": "Falar com corretor" }
+        ]
+      }
+    ]
+  },
+  "proposedFlow": {
+    "existingLeadsBackfill": false,
+    "requiresReviewedSourceAllowlist": true,
+    "requiresVerifiedContactPermission": true,
+    "requiresApprovedTemplate": true,
+    "requiresVerifiedProductionConnection": true,
+    "requiresApprovedSpendingLimit": true,
+    "excludePropertyCodes": ["BBC062"],
+    "excludeMetaFormIds": ["29510466135274525"],
+    "excludeExistingJaguaryConversations": true,
+    "welcomePerContact": 1,
+    "waitForCustomerReplyBeforeIris": true,
+    "pauseWhenBrokerAssumes": true,
+    "stopWords": ["SAIR", "PARAR", "CANCELAR"],
+    "sendFollowupsWithoutReply": false
+  },
+  "referenceCosts": {
+    "country": "BR",
+    "currency": "BRL",
+    "marketingPerDeliveredMessage": 0.3217,
+    "servicePerDeliveredMessageAfterFreeTier": 0.035,
+    "monthlyServiceFreeTierPerNumber": 1000,
+    "aiReferenceModel": "gpt-5.4-nano",
+    "aiCurrency": "USD",
+    "aiInputPerMillionTokens": 0.2,
+    "aiOutputPerMillionTokens": 1.25,
+    "includesTaxesExchangeOrProviderFees": false,
+    "actualBillingCurrencyConfirmed": false
+  }
+}

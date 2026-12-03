@@ -76,7 +76,8 @@ export async function saveGoogleAdsLead(prisma: PrismaClient, lead: ReturnType<t
       (b.portalLeads[0]?.createdAt.getTime() ?? 0) || a.id - b.id);
     const saved = await tx.portalLead.create({ data: {
       propertyCode: "GERAL", propertyTitle: "Interesse em imóveis — formulário Google Ads",
-      name: lead.name, phone: lead.phone, notes: lead.notes, sourcePage: lead.sourcePage,
+      name: lead.name, phone: lead.phone,
+      notes: lead.notes + (lead.submittedAt ? `\nEnvio original do formulário: ${lead.submittedAt.toISOString()}` : ""), sourcePage: lead.sourcePage,
       agentId: agents[0]?.id ?? null, status: lead.test ? "ENCERRADO" : "NOVO",
       consentVersion: GOOGLE_ADS_CONSENT_VERSION,
       consentText: "Contato recebido por envio do formulário hospedado no Google Ads, com a Política de Privacidade da B&B apresentada no formulário. Origem da solicitação de atendimento; não representa consentimento de publicidade no portal.",

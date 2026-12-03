@@ -1,3 +1,4 @@
+import { scheduleLeadWelcome } from "../../../lib/iris-leads/jobs";
 import { attachAttribution, emptyAttribution } from "../../../lib/privacy/server-consent";
 import {
   NextRequest,
@@ -488,6 +489,7 @@ export async function POST(
     );
 
   if (lead.created) await attachAttribution(request, body, "lead", lead.id);
+  if (lead.created) scheduleLeadWelcome(lead.id);
 
   return jsonResponse(
     request,

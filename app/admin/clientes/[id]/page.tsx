@@ -1,4 +1,5 @@
 import Link from "next/link";
+import IrisLeadPanel from "./IrisLeadPanel";
 import ProposalLinks from "../../ProposalLinks";
 import { openClientProposal } from "./open-proposal";
 import DeleteTimelineEventButton from "./DeleteTimelineEventButton";
@@ -1500,6 +1501,7 @@ export default async function ClientePage({
                 </button>
               </form>
             </article>
+            <IrisLeadPanel clientId={client.id} />
             <article className="border border-white/10 bg-[#0a0a0a] p-6 lg:p-8">
               <div className="flex flex-col gap-3 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -1556,7 +1558,7 @@ export default async function ClientePage({
                           event.amount,
                         );
                       const attendanceLabel = attendanceHeading(event.type, event.description);
-                      const eventLabel = attendanceLabel ?? commercialEventLabels[event.type];
+                      const eventLabel = event.description?.startsWith("Íris — atendimento automático") ? "Atendimento automático — Íris" : attendanceLabel ?? commercialEventLabels[event.type];
                       const eventDescription = attendanceLabel ? event.description?.slice(attendanceLabel.length + 2) : event.description;
                       return (
                         <div

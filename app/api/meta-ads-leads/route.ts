@@ -1,4 +1,5 @@
 import { prisma } from "../../../lib/prisma";
+import { scheduleLeadWelcome } from "../../../lib/iris-leads/jobs";
 import { handleMetaLead, metaConfig, retrieveMetaLead, saveMetaLead, verifyMetaWebhook } from "../../../lib/leads/meta";
 
 export const runtime = "nodejs";
@@ -13,6 +14,10 @@ export function POST(request: Request) {
     config: metaConfig(process.env), enabled: ["true", "test"].includes(process.env.META_LEADS_ENABLED || ""),
     testOnly: process.env.META_LEADS_ENABLED === "test",
     exists: async sourcePage => !!await prisma.portalLead.findFirst({ where: { sourcePage }, select: { id: true } }),
-    retrieve: retrieveMetaLead, save: lead => saveMetaLead(prisma, lead),
+    retrieve: retrieveMetaLead, save: async lead => {
+      const saved = await saveMetaLead(prisma, lead);
+      if (!lead.test) scheduleLeadWelcome(saved.id);
+      return saved;
+    },
   });
 }
