@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import type { PrismaClient } from "../../generated/prisma/client";
+import { BELLE_MONT_INTEREST } from "./belle-mont";
+import { metaConfig, metaEvents, parseMetaLead, saveMetaLead } from "./meta";
+import { parseGoogleAdsLead, saveGoogleAdsLead } from "./google-ads";
+
+const env = {
+  META_LEADS_PAGE_ID: "123", META_LEADS_PAGE_TOKEN: "test-token", META_LEADS_APP_SECRET: "test-secret",
+  META_LEADS_VERIFY_TOKEN: "test-verifier", META_LEADS_FORMS: JSON.stringify({ "456": {label: "Jaguary", propertyCode: "BBC062"} }),
+};
+
+test("Belle Mont is opt-in and never replaces the existing Meta form mappings", () => {
+  const original = metaConfig(env)!;
+  const configured = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999"})!;
+  assert.deepEqual(configured.forms["456"], original.forms["456"]);
+  assert.equal(original.forms["999"], undefined);
+  assert.equal(configured.forms["999"].interestTitle, BELLE_MONT_INTEREST);
+  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "456"})!.forms, original.forms);
+  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "invalid"})!.forms, original.forms);
+  assert.equal(metaConfig({META_BELLE_MONT_FORM_ID: "999"}), null);
+  const event = {object: "page", entry: [{id: "123", changes: [{field: "leadgen", value: {leadgen_id: "777", page_id: "123", form_id: "999"}}]}]};
+  assert.equal(metaEvents(event, original).length, 0);
+  assert.equal(metaEvents(event, configured).length, 1);
+});
+
+test("both channels save Belle Mont interest, preserve other campaigns, and deduplicate retries", async () => {
+  const rows = new Map<string, Record<string, unknown>>();
+  const tx = {
+    $executeRaw: async () => 1,
+    portalLead: {
+      findFirst: async ({where}: {where: {sourcePage: string}}) => rows.get(where.sourcePage),
+      create: async ({data}: {data: Record<string,unknown>}) => { const row = {...data,id:rows.size+1}; rows.set(String(data.sourcePage),row); return row; },
+    },
+    property: {findUnique: async () => { throw new Error("No property should be fabricated or looked up"); }},
+    agent: {findMany: async () => [{id:3,portalLeads:[]}]},
+  };
+  const prisma = {$transaction: async (run: (tx: unknown)=>Promise<unknown>) => run(tx)} as unknown as PrismaClient;
+  const payload = {lead_id:"belle-test",is_test:true,user_column_data:[{column_id:"FULL_NAME",string_value:"Teste"},{column_id:"PHONE_NUMBER",string_value:"5512999990000"}]};
+  const google = parseGoogleAdsLead(payload);
+  await saveGoogleAdsLead(prisma,google,BELLE_MONT_INTEREST);
+  assert.equal(rows.get(google.sourcePage)!.propertyTitle,BELLE_MONT_INTEREST);
+  assert.equal(rows.get(google.sourcePage)!.status,"ENCERRADO");
+  rows.get(google.sourcePage)!.notes="Histórico preservado";
+  assert.equal((await saveGoogleAdsLead(prisma,google,BELLE_MONT_INTEREST)).created,false);
+  assert.equal(rows.get(google.sourcePage)!.notes,"Histórico preservado");
+  const legacy = parseGoogleAdsLead({...payload,lead_id:"existing-campaign",is_test:false});
+  await saveGoogleAdsLead(prisma,legacy);
+  assert.equal(rows.get(legacy.sourcePage)!.propertyTitle,"Interesse em imóveis — formulário Google Ads");
+  const config = metaConfig({...env,META_BELLE_MONT_FORM_ID:"999"})!;
+  const event = {id:"777",pageId:"123",formId:"999"};
+  const raw = {id:"777",form_id:"999",created_time:"2026-12-03T20:00:00Z",field_data:[{name:"nome_completo",values:["<test lead: dummy data for nome_completo>"]},{name:"telefone",values:["<test lead: dummy data for telefone>"]}]};
+  const meta = parseMetaLead(raw,event,config.forms["999"]);
+  await saveMetaLead(prisma,meta);
+  const saved=rows.get(meta.sourcePage)!;
+  assert.equal(saved.propertyTitle,BELLE_MONT_INTEREST); assert.equal(saved.propertyCode,"GERAL");
+  assert.equal(saved.propertyId,undefined); assert.equal(saved.status,"ENCERRADO");assert.equal(saved.agentId,null);
+  assert.equal((await saveMetaLead(prisma,meta)).created,false);
+  assert.equal(rows.size,3);
+});
