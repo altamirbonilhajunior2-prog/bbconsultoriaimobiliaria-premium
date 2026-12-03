@@ -6,12 +6,13 @@ import { contactSearchSql } from "../../../lib/admin/contact-search";
 import { GOOGLE_ADS_SOURCE_PREFIX } from "../../../lib/leads/google-ads";
 import { META_LEADS_SOURCE_PREFIX } from "../../../lib/leads/meta";
 
-import ConvertLeadButton from "./ConvertLeadButton";
+import ContactLeadButton from "./ContactLeadButton";
+import { pendingLeadWhere } from "../../../lib/clients/contact-lead";
 import DeleteLeadButton from "./DeleteLeadButton";
 import DeleteWhatsAppIntentButton from "./DeleteWhatsAppIntentButton";
 
 import {
-  convertPortalLeadToClientAction,
+  contactPortalLeadAction,
   deletePortalLeadAction,
   deleteWhatsAppLeadIntentAction,
   updatePortalLeadAction,
@@ -92,9 +93,11 @@ function getSourceLabel(
   );
 }
 
-export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]}> }) {
+export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]; contatos?: string}> }) {
   const params = await searchParams;
   const query = (Array.isArray(params.q) ? params.q[0] : params.q ?? "").trim().slice(0,180);
+  const history = params.contatos === "historico";
+  const contactTabUrl = (showHistory: boolean) => `/admin/clientes?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(showHistory ? { contatos: "historico" } : {}) })}#contatos`;
   const access =
     await getAccessContext();
 
@@ -132,7 +135,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
     whatsAppLeadIntents,
   ] = await Promise.all([
     prisma.portalLead.findMany({
-      where: { ...leadWhere, ...(matchingLeads ? { id: { in: matchingLeads.map(item => item.id) } } : {}) },
+      where: { ...leadWhere, ...(history ? { status: { not: "NOVO" as const } } : pendingLeadWhere), ...(matchingLeads ? { id: { in: matchingLeads.map(item => item.id) } } : {}) },
 
       orderBy: {
         createdAt: "desc",
@@ -235,12 +238,12 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
   const indicators = [
     {
       label:
-        "Leads recebidos",
+        "Contatos recebidos (total)",
       value: total,
     },
     {
       label:
-        "Novos",
+        "Leads pendentes",
       value: newLeads,
     },
     {
@@ -300,13 +303,14 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
         </header>
 
         <form role="search" action="/admin/clientes" method="get" className="mt-8 border border-amber-500/20 bg-[#0b0b0b] p-5">
+          {history && <input type="hidden" name="contatos" value="historico" />}
           <label htmlFor="contact-search" className="block text-sm font-semibold text-amber-400">Buscar cliente ou lead por nome ou telefone</label>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
             <input id="contact-search" key={query} type="search" name="q" defaultValue={query} maxLength={180} placeholder="Ex.: Lara ou (12) 99999-1234" className="min-h-12 min-w-0 flex-1 rounded border border-white/20 bg-[#111] px-4 text-sm text-white outline-none focus:border-amber-500" />
             <button type="submit" className="min-h-12 rounded bg-amber-500 px-6 text-sm font-bold text-black hover:bg-amber-400">Buscar</button>
             {query && <Link href="/admin/clientes" className="inline-flex min-h-12 items-center justify-center px-3 text-sm text-zinc-300 underline">Limpar busca</Link>}
           </div>
-          {query && <p className="mt-3 text-xs text-zinc-400">{clientRecords.length} cliente(s) e {leads.length} lead(s) para “{query}”. Até 250 resultados por lista. Os indicadores mostram os totais da carteira. Cliques anônimos no WhatsApp não possuem nome ou telefone para esta busca.</p>}
+          {query && <p className="mt-3 text-xs text-zinc-400">{clientRecords.length} cliente(s) e {leads.length} contato(s) {history ? "no histórico" : "pendente(s)"} para “{query}”. Até 250 resultados por lista. Os indicadores mostram os totais da carteira. Cliques anônimos no WhatsApp não possuem nome ou telefone para esta busca.</p>}
         </form>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
@@ -425,7 +429,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
 
                       <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-5">
                         <ClientMetric
-                          label="Leads"
+                          label="Contatos recebidos"
                           value={
                             client
                               ._count
@@ -712,20 +716,27 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           )}
         </section>
 
-        <section className="mt-12 border-t border-white/10 pt-10">
+        <section id="contatos" className="mt-12 border-t border-white/10 pt-10">
           <div className="mb-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400">
               Entrada de contatos
             </p>
 
             <h2 className="mt-2 font-serif text-3xl">
-              Leads recebidos
+              {history ? "Histórico de contatos" : "Leads pendentes"}
             </h2>
+            <p className="mt-3 text-sm text-zinc-400">{history
+              ? "Contatos já atendidos ou encerrados. O histórico e os imóveis de interesse permanecem no CRM."
+              : "Contatos aguardando atendimento. Após falar com a pessoa, clique em Cliente contatado. Um novo interesse continua pendente mesmo quando a pessoa já tem cadastro."}</p>
+            <nav aria-label="Listas de contatos" className="mt-4 flex flex-wrap gap-3">
+              <Link href={contactTabUrl(false)} aria-current={!history ? "page" : undefined} className={`min-h-11 border px-4 py-3 text-sm ${!history ? "border-amber-500 text-amber-400" : "border-white/20 text-zinc-300"}`}>Leads pendentes</Link>
+              <Link href={contactTabUrl(true)} aria-current={history ? "page" : undefined} className={`min-h-11 border px-4 py-3 text-sm ${history ? "border-amber-500 text-amber-400" : "border-white/20 text-zinc-300"}`}>Histórico de contatos</Link>
+            </nav>
           </div>
 
           {leads.length === 0 ? (
             <div className="border border-white/10 bg-[#0a0a0a] p-10 text-center text-zinc-400">
-              {query ? "Nenhum lead encontrado para esta busca." : "Nenhum lead recebido pelo portal até o momento."}
+              {query ? "Nenhum contato encontrado nesta lista para esta busca." : history ? "Nenhum contato no histórico até o momento." : "Nenhum lead aguardando atendimento."}
             </div>
           ) : (
             <div className="space-y-5">
@@ -742,8 +753,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                       lead.id,
                     );
 
-                  const convertAction =
-                    convertPortalLeadToClientAction.bind(
+                  const contactAction =
+                    contactPortalLeadAction.bind(
                       null,
                       lead.id,
                     );
@@ -928,16 +939,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           </form>
 
                           <div className="mt-4 flex flex-wrap gap-3 border-t border-white/10 pt-4">
-                            <ConvertLeadButton
-                              onConvert={
-                                convertAction
-                              }
-                              alreadyConverted={
-                                Boolean(
-                                  lead.clientId,
-                                )
-                              }
-                            />
+                            {(lead.status === "NOVO" || !lead.clientId) && <ContactLeadButton onContact={contactAction} />}
 
                             {lead.clientId ? (
                               <Link
