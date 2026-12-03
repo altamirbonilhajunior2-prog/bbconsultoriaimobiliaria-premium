@@ -28,8 +28,12 @@ import { buildIrisHandoffMessage } from "../../../lib/iris/handoff";
 import { interpretIrisMessage } from "../../../lib/iris/interpret";
 import { prisma } from "../../../lib/prisma";
 import { sendWhatsAppText } from "../../../lib/whatsapp/send";
+import { routeLeadWebhook } from "../../../lib/iris-leads/inbound";
+import { welcomeConfig } from "../../../lib/iris-leads/policy";
+import { scheduleLeadWelcome } from "../../../lib/iris-leads/jobs";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 type WhatsAppTextMessage = {
   id?: string;
@@ -1443,6 +1447,16 @@ export async function POST(
         status: 400,
       },
     );
+  }
+
+  // Authenticated payload only; the existing Jaguary flow receives all unowned events unchanged.
+  if (process.env.IRIS_LEADS_INSTALLED === "true") {
+    try {
+      body = await routeLeadWebhook(prisma, body, welcomeConfig(process.env));
+      scheduleLeadWelcome();
+    } catch {
+      return NextResponse.json({ error: "Temporary lead handling failure" }, { status: 503 });
+    }
   }
 
   const appSentMessages =

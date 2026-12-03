@@ -322,6 +322,8 @@ model PortalLead {
 
   commercialEvents CommercialEvent[]
 
+  irisLeadSession IrisLeadSession?
+
   @@index([propertyId])
   @@index([propertyCode])
   @@index([phone])
@@ -329,6 +331,46 @@ model PortalLead {
   @@index([createdAt])
   @@index([clientId])
   @@index([agentId])
+}
+
+// Isolated from the existing Jaguary IrisConversation/WhatsApp flow.
+model IrisLeadSession {
+  id String @id @default(uuid()) @db.Uuid
+  leadId Int @unique
+  lead PortalLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  phone String @unique @db.VarChar(20)
+  phoneNumberId String @db.VarChar(40)
+  state String @default("WAITING") @db.VarChar(24)
+  profile Json?
+  lastInboundAt DateTime?
+  reason String? @db.VarChar(180)
+  consentEvidence String @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages IrisLeadMessage[]
+}
+
+model IrisLeadMessage {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @db.Uuid
+  session IrisLeadSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  kind String @db.VarChar(24)
+  state String @default("PENDING") @db.VarChar(24)
+  text String @db.Text
+  externalId String? @unique @db.VarChar(255)
+  attemptedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([state, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([kind, attemptedAt])
+}
+
+// An opt-out survives removal of a lead or its conversation.
+model IrisLeadSuppression {
+  phoneHash String @id @db.VarChar(64)
+  createdAt DateTime @default(now())
 }
 
 model WhatsAppLeadIntent {

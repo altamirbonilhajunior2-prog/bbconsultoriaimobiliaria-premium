@@ -46,6 +46,7 @@ function loadRoute(
         },
       };
       if (id.endsWith("/prisma")) return { prisma };
+      if (id.endsWith("/iris-leads/jobs")) return { scheduleLeadWelcome() {} };
       if (id.endsWith("/leads/consent")) return {
         PORTAL_LEAD_CONSENT_VERSION: "contact-v1",
         PORTAL_LEAD_CONSENT_TEXT: "Contact permission",
