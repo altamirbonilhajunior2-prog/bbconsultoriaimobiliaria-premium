@@ -7,6 +7,21 @@ import {
   getAccessContext,
 } from "../../../lib/admin/access";
 import { prisma } from "../../../lib/prisma";
+import { contactLead, ContactLeadError } from "../../../lib/clients/contact-lead";
+
+export async function contactPortalLeadAction(leadId: number): Promise<{ error?: string }> {
+  const access = await getAccessContext();
+  let saved;
+  try {
+    saved = await prisma.$transaction(tx => contactLead(tx, leadId, access));
+  } catch (error) {
+    return { error: error instanceof ContactLeadError ? error.message : "Não foi possível registrar o contato. Tente novamente." };
+  }
+  revalidatePath("/admin");
+  revalidatePath("/admin/clientes");
+  revalidatePath(`/admin/clientes/${saved.clientId}`);
+  return {};
+}
 
 const allowedStatuses = [
   "NOVO",

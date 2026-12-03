@@ -1309,7 +1309,7 @@ export default async function ClientePage({
               </p>
               <div className="mt-5 space-y-4 text-sm">
                 <DataRow
-                  label="Leads vinculados"
+                  label="Contatos recebidos"
                   value={String(
                     client.portalLeads
                       .length,
