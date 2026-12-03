@@ -744,7 +744,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                 (lead) => {
                   const message =
                     encodeURIComponent(
-                      `Olá, ${lead.name}. Sou da B&B Consultoria Imobiliária. Recebemos seu interesse em ${lead.propertyCode === "GERAL" ? "nosso atendimento imobiliário" : `no imóvel ${lead.propertyCode}`}. Como podemos ajudar?`,
+                      `Olá, ${lead.name}. Sou da B&B Consultoria Imobiliária. Recebemos seu interesse em nosso atendimento imobiliário. Como podemos ajudar?`,
                     );
 
                   const deleteAction =

@@ -857,7 +857,7 @@ export default async function ClientePage({
       : `55${whatsappDigits}`;
   const whatsappMessage =
     encodeURIComponent(
-      `Olá, ${client.name}. Sou da B&B Consultoria Imobiliária. Como podemos ajudar?`,
+      `Olá, ${client.name}. Sou da B&B Consultoria Imobiliária. Recebemos seu interesse em nosso atendimento imobiliário. Como podemos ajudar?`,
     );
   const latestEvent =
     client.commercialEvents[0] ??
