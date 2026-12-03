@@ -935,7 +935,7 @@ export default async function ClientePage({
               </p>
             </div>
             <a
-              href={`https\\://wa.me/${whatsappPhone}?text=${whatsappMessage}`}
+              href={`https://wa.me/${whatsappPhone}?text=${whatsappMessage}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-h-12 items-center justify-center border border-emerald-500/40 bg-emerald-500/10 px-6 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300 transition hover:bg-emerald-500 hover:text-black"
