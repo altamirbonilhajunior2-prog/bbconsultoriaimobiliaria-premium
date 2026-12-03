@@ -63,6 +63,7 @@ function getPropertyValue(
   rentalPrice: {
     toString(): string;
   } | null,
+  priceStartingFrom: boolean,
 ) {
   if (
     purpose === "LOCACAO"
@@ -75,14 +76,18 @@ function getPropertyValue(
     };
   }
 
+  const salePrice = formatCurrency(price);
+  const displayedSalePrice =
+    priceStartingFrom && salePrice !== "Sob consulta"
+      ? `A partir de ${salePrice}`
+      : salePrice;
+
   if (
     purpose ===
     "VENDA_E_LOCACAO"
   ) {
     return {
-      primary: formatCurrency(
-        price,
-      ),
+      primary: displayedSalePrice,
       secondary:
         rentalPrice !== null
           ? `${formatCurrency(
@@ -93,8 +98,7 @@ function getPropertyValue(
   }
 
   return {
-    primary:
-      formatCurrency(price),
+    primary: displayedSalePrice,
     secondary: "Venda",
   };
 }
@@ -257,6 +261,7 @@ export default async function AdminImoveisPage({ searchParams }: {
         city: true,
         neighborhood: true,
         price: true,
+        priceStartingFrom: true,
         rentalPrice: true,
       },
     });
@@ -421,6 +426,7 @@ export default async function AdminImoveisPage({ searchParams }: {
                       property.purpose,
                       property.price,
                       property.rentalPrice,
+                      property.priceStartingFrom,
                     );
 
                   const status =
