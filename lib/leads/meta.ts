@@ -1,8 +1,9 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client";
+import { BELLE_MONT_INTEREST } from "./belle-mont";
 
 export const META_LEADS_SOURCE_PREFIX = "/meta-ads/formularios/";
-export type MetaForm = { label: string; propertyCode: string };
+export type MetaForm = { label: string; propertyCode: string; interestTitle?: string };
 export type MetaConfig = { pageId: string; token: string; secret: string; verifyToken: string; forms: Record<string, MetaForm> };
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue => !!value && typeof value === "object" && !Array.isArray(value);
@@ -23,6 +24,11 @@ export function metaConfig(env: Record<string, string | undefined>): MetaConfig 
     for (const [id, form] of Object.entries(raw)) {
       if (!metaId(id) || !record(form) || !text(form.label, 120) || typeof form.propertyCode !== "string" || !/^[A-Z0-9]{1,30}$/.test(form.propertyCode)) return null;
       forms[id] = { label: text(form.label, 120), propertyCode: form.propertyCode };
+    }
+    // Separate opt-in setting: never replace the existing forms or their routing.
+    const belleMontId = metaId(env.META_BELLE_MONT_FORM_ID?.trim());
+    if (belleMontId && !forms[belleMontId]) {
+      forms[belleMontId] = { label: BELLE_MONT_INTEREST, propertyCode: "GERAL", interestTitle: BELLE_MONT_INTEREST };
     }
     return { pageId, token, secret, verifyToken, forms };
   } catch { return null; }
@@ -106,7 +112,7 @@ export async function saveMetaLead(prisma: PrismaClient, lead: ReturnType<typeof
     agents.sort((a,b) => (a.portalLeads[0]?.createdAt.getTime() ?? 0) - (b.portalLeads[0]?.createdAt.getTime() ?? 0) || a.id - b.id);
     const saved = await tx.portalLead.create({ data: {
       propertyId: property?.id, propertyCode: lead.propertyCode,
-      propertyTitle: property?.title || "Interesse em imóveis — formulário Meta Ads",
+      propertyTitle: property?.title || lead.interestTitle || "Interesse em imóveis — formulário Meta Ads",
       name: lead.name, phone: lead.phone, notes: lead.notes, sourcePage: lead.sourcePage,
       agentId: agents[0]?.id ?? null, status: lead.test ? "ENCERRADO" : "NOVO",
       consentVersion: "meta-lead-form-2026-12-v1", consentedAt: lead.submittedAt,

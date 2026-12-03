@@ -62,7 +62,7 @@ export function parseGoogleAdsLead(body: Record<string, unknown>) {
   };
 }
 
-export async function saveGoogleAdsLead(prisma: PrismaClient, lead: ReturnType<typeof parseGoogleAdsLead>) {
+export async function saveGoogleAdsLead(prisma: PrismaClient, lead: ReturnType<typeof parseGoogleAdsLead>, interestTitle?: string) {
   return prisma.$transaction(async tx => {
     // Same allocation lock as website leads; retries never create another contact.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(2026093001)`;
@@ -75,7 +75,7 @@ export async function saveGoogleAdsLead(prisma: PrismaClient, lead: ReturnType<t
     agents.sort((a, b) => (a.portalLeads[0]?.createdAt.getTime() ?? 0) -
       (b.portalLeads[0]?.createdAt.getTime() ?? 0) || a.id - b.id);
     const saved = await tx.portalLead.create({ data: {
-      propertyCode: "GERAL", propertyTitle: "Interesse em imóveis — formulário Google Ads",
+      propertyCode: "GERAL", propertyTitle: interestTitle || "Interesse em imóveis — formulário Google Ads",
       name: lead.name, phone: lead.phone, notes: lead.notes, sourcePage: lead.sourcePage,
       agentId: agents[0]?.id ?? null, status: lead.test ? "ENCERRADO" : "NOVO",
       consentVersion: GOOGLE_ADS_CONSENT_VERSION,
