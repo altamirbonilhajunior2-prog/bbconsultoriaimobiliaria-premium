@@ -463,6 +463,7 @@ export default async function EditarImovelPage({
         property.condominium,
       ),
 
+    iptuPeriod: property.iptuPeriod,
     iptu:
       decimalToString(
         property.iptu,

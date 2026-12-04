@@ -7,6 +7,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum IptuPeriod {
+  MENSAL
+  ANUAL
+}
+
 enum PropertyPurpose {
   VENDA
   LOCACAO
@@ -119,6 +124,7 @@ model Property {
 
   condominium Decimal? @db.Decimal(12, 2)
   iptu        Decimal? @db.Decimal(12, 2)
+  iptuPeriod  IptuPeriod?
 
   area     Decimal? @db.Decimal(10, 2)
   landArea Decimal? @db.Decimal(10, 2)

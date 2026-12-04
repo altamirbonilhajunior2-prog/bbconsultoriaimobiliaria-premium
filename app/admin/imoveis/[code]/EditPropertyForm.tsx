@@ -3,6 +3,7 @@
 
 
 import Link from "next/link";
+import IptuPeriodField from "../../components/IptuPeriodField";
 import PropertyPriceVisibilityFields from "../../components/PropertyPriceVisibilityFields";
 
 import { useRouter } from "next/navigation";
@@ -189,6 +190,7 @@ type EditableProperty = {
   condominium: string | null;
 
   iptu: string | null;
+  iptuPeriod: "MENSAL" | "ANUAL" | null;
 
 
 
@@ -1867,6 +1869,7 @@ export default function EditPropertyForm({
 
             </Field>
 
+            <IptuPeriodField value={property.iptuPeriod} inputClass={inputClass} labelClass={labelTitleClass} />
           </div>
 
           <PropertyPriceVisibilityFields

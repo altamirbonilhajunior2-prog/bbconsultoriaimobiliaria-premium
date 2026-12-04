@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import IptuPeriodField from "../../components/IptuPeriodField";
 import PropertyPriceVisibilityFields from "../../components/PropertyPriceVisibilityFields";
 import {
   useActionState,
@@ -943,6 +944,7 @@ export default function NovoImovelPage() {
                   className={inputClass}
                 />
               </label>
+              <IptuPeriodField inputClass={inputClass} labelClass={labelTitleClass} />
             </div>
             <PropertyPriceVisibilityFields propertyType={propertyType} category={category} />
           </section>
