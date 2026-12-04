@@ -1,3 +1,4 @@
+import { iptuLabel } from "../../../../../../lib/property-iptu";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -1751,7 +1752,7 @@ export default async function PrintableSheetPage({
                 )}
               </InfoItem>
 
-              <InfoItem label="IPTU">
+              <InfoItem label={iptuLabel(property.iptuPeriod)}>
                 {formatCurrency(
                   property.iptu,
                 )}

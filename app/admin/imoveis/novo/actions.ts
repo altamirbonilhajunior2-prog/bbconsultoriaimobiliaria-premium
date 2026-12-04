@@ -1,6 +1,7 @@
 
 "use server";
 
+import { parseIptuPeriod, InvalidIptuPeriod } from "../../../../lib/property-iptu";
 import { priceVisibilityUpdate } from "../../../../lib/property-price-visibility";
 import { missingNewPropertyFields, missingPropertyMessage } from "../../../../lib/new-property-required-fields";
 
@@ -741,6 +742,7 @@ export async function createPropertyAction(
               getText(formData, "condominium"),
             ),
 
+            iptuPeriod: parseIptuPeriod(formData.get("iptuPeriod")),
             iptu: parseDecimal(
               getText(formData, "iptu"),
             ),
@@ -818,7 +820,7 @@ export async function createPropertyAction(
       },
     );
   } catch (error) {
-    if (error instanceof DevelopmentSelectionError) {
+    if (error instanceof DevelopmentSelectionError || error instanceof InvalidIptuPeriod) {
       return {
         success: false,
         message: error.message,

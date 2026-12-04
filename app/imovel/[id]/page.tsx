@@ -1,3 +1,4 @@
+import { iptuLabel } from "../../../lib/property-iptu";
 import { similarPropertyWhere, closestSimilarProperties } from "../../../lib/similar-properties";
 import { propertyUseLabels } from "../../../lib/property-use";
 
@@ -2019,7 +2020,7 @@ export default async function PropertyPage({
 
                 <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
 
-                  IPTU
+                  {iptuLabel(currentProperty.iptuPeriod)}
 
                 </span>
 

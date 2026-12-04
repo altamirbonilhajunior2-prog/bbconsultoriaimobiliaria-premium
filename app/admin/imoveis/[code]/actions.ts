@@ -1,6 +1,7 @@
 
 "use server";
 
+import { parseIptuPeriod, InvalidIptuPeriod } from "../../../../lib/property-iptu";
 import { priceVisibilityUpdate } from "../../../../lib/property-price-visibility";
 import { missingNewPropertyFields as missingRequiredFields, missingPropertyMessage } from "../../../../lib/new-property-required-fields";
 
@@ -693,6 +694,7 @@ export async function updatePropertyAction(
             getText(formData, "condominium"),
           ),
 
+          iptuPeriod: parseIptuPeriod(formData.get("iptuPeriod")),
           iptu: parseDecimal(
             getText(formData, "iptu"),
           ),
@@ -794,7 +796,7 @@ export async function updatePropertyAction(
           : `Imóvel ${originalCode} atualizado com sucesso no banco de dados.`,
     };
   } catch (error) {
-    if (error instanceof DevelopmentSelectionError) {
+    if (error instanceof DevelopmentSelectionError || error instanceof InvalidIptuPeriod) {
       return {
         success: false,
         message: error.message,
