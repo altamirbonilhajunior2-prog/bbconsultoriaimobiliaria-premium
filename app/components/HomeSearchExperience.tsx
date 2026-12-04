@@ -34,7 +34,7 @@ export type HomeSearchState = {
 export default function HomeSearchExperience() {
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-black">
+      <section className="relative isolate overflow-hidden bg-black sm:min-h-[420px] lg:min-h-[520px]">
         <HomeHeroImage />
         <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/20" />
         <div className="relative mx-auto max-w-[1720px] px-5 py-7 sm:px-6 sm:py-10 lg:px-8 xl:px-10">
