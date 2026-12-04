@@ -10,6 +10,11 @@ import { prisma } from "../lib/prisma";
 
 export const revalidate = 60;
 
+// Editorial order approved for the home showcase. Only available highlights enter it.
+const homeShowcaseOrder = [
+  "BBC004", "BBC029", "BBC040", "BBC003", "BBC019", "BBC028", "BBC062", "BBA082", "BBA109",
+];
+
 export const metadata: Metadata = {
   title: "Imóveis em São José dos Campos e Região",
 
@@ -157,7 +162,7 @@ export default async function Home() {
       orderBy: [
         {
           price: {
-            sort: "asc",
+            sort: "desc",
             nulls: "last",
           },
         },
@@ -178,11 +183,17 @@ export default async function Home() {
         },
       ],
 
-      take: 9,
     });
 
+  // Rank before limiting so newly selected highlights cannot displace the opening trio.
+  const showcaseRank = (code: string) => {
+    const rank = homeShowcaseOrder.indexOf(code);
+    return rank === -1 ? homeShowcaseOrder.length : rank;
+  };
+  featuredProperties.sort((a, b) => showcaseRank(a.code) - showcaseRank(b.code));
+
   const cards =
-    featuredProperties.map(
+    featuredProperties.slice(0, 9).map(
       (property) => {
         const coverImage =
           property.images.find(
