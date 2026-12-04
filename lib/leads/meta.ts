@@ -26,9 +26,12 @@ export function metaConfig(env: Record<string, string | undefined>): MetaConfig 
       forms[id] = { label: text(form.label, 120), propertyCode: form.propertyCode };
     }
     // Separate opt-in setting: never replace the existing forms or their routing.
-    const belleMontId = metaId(env.META_BELLE_MONT_FORM_ID?.trim());
-    if (belleMontId && !forms[belleMontId]) {
-      forms[belleMontId] = { label: BELLE_MONT_INTEREST, propertyCode: "GERAL", interestTitle: BELLE_MONT_INTEREST };
+    // Keep the original form enabled for in-flight leads when replacing an ad's form.
+    for (const key of ["META_BELLE_MONT_FORM_ID", "META_BELLE_MONT_QUALIFIED_FORM_ID"]) {
+      const belleMontId = metaId(env[key]?.trim());
+      if (belleMontId && !forms[belleMontId]) {
+        forms[belleMontId] = { label: BELLE_MONT_INTEREST, propertyCode: "GERAL", interestTitle: BELLE_MONT_INTEREST };
+      }
     }
     return { pageId, token, secret, verifyToken, forms };
   } catch { return null; }

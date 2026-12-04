@@ -7,3 +7,12 @@
 - Formulário Meta: B&B | Belle Mont | Campos do Jordão | Dez 2026. Nome e telefone obrigatórios, português, revisão de informações; sem OTP nem Messenger/WhatsApp automático.
 - Destino: `/lancamentos/belle-mont`; material original fornecido pelo cliente, sem preço ou rentabilidade prometida.
 - Validar entrega oficial Google/Meta e reentrega sem duplicidade antes de ativar anúncios. Testes oficiais devem permanecer ENCERRADO e não atribuídos.
+
+## Formulário com qualificação (04/12/2026)
+
+- Nova versão Meta: `2028307031478467` — B&B | Belle Mont | Moradia e Investimento | Dez 2026.
+- Habilitar com `META_BELLE_MONT_QUALIFIED_FORM_ID=2028307031478467`, preservando a variável do formulário original para entregas em trânsito.
+- Pergunta obrigatória: “Você busca o imóvel para moradia ou investimento?” — Moradia, Investimento, Moradia e investimento.
+- Pergunta obrigatória de resposta curta: “Qual perfil de imóvel você procura? Conte os dormitórios e as características que considera importantes.”
+- Perguntas recebidas são armazenadas nas observações da nova manifestação e exibidas em Respostas do formulário. Não atualizar respostas nem histórico de contatos antigos.
+- Substituir somente o formulário do anúncio Belle Mont após validar a entrega; manter R$ 10/dia, criativo, público e demais campanhas.
