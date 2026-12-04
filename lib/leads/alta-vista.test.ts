@@ -40,6 +40,8 @@ test("both Alta Vista channels link BBA109, preserve answers and deduplicate wit
     { column_id: "CUSTOM_1", column_name: "Próximo passo", string_value: "Agendar visita" },
   ] };
   const google = parseGoogleAdsLead(googlePayload);
+  const previousTest = { id: 100, notes: "Previous generic test" };
+  rows.set(google.sourcePage, previousTest);
   await saveGoogleAdsLead(prisma, google, undefined, "BBA109");
   const config = metaConfig({ ...env, META_ALTA_VISTA_FORM_ID: "1001" })!;
   const event = { id: "777", pageId: "123", formId: "1001" };
@@ -50,7 +52,7 @@ test("both Alta Vista channels link BBA109, preserve answers and deduplicate wit
   ] }, event, config.forms[event.formId]);
   await saveMetaLead(prisma, meta);
   for (const lead of [google, meta]) {
-    const saved = rows.get(lead.sourcePage)!;
+    const saved = rows.get(lead === google ? `${lead.sourcePage}/test/BBA109` : lead.sourcePage)!;
     assert.equal(saved.propertyId, 109); assert.equal(saved.propertyCode, "BBA109");
     assert.equal(saved.propertyTitle, "Alta Vista no Urbanova"); assert.equal(saved.status, "ENCERRADO"); assert.equal(saved.agentId, null);
     assert.deepEqual(getLeadFormSummary(lead.sourcePage, lead.notes)?.answers.map(a => a.answer), ["Moradia", "Agendar visita"]);
@@ -58,6 +60,9 @@ test("both Alta Vista channels link BBA109, preserve answers and deduplicate wit
   }
   assert.equal((await saveGoogleAdsLead(prisma, google, undefined, "BBA109")).created, false);
   assert.equal((await saveMetaLead(prisma, meta)).created, false);
+  assert.equal(rows.get(google.sourcePage), previousTest);
+  assert.equal(previousTest.notes, "Previous generic test");
+  rows.delete(google.sourcePage);
   assert.equal(rows.size, 2);
   for (const saved of rows.values()) assert.equal(saved.notes, "Histórico preservado");
   available = false;
