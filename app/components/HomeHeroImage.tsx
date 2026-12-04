@@ -9,16 +9,16 @@ export default function HomeHeroImage() {
         srcSet={[1080, 1920, 2560].map((width) => `${imageUrl("hero-clean.png", width)} ${width}w`).join(", ")}
         sizes="100vw"
       />
-      {/* A single picture lets the browser request only the matching mobile or desktop artwork. */}
+      {/* The wide composition keeps the house and sunset together in the compact mobile hero. */}
       <img
-        src={imageUrl("hero-mobile.png", 750)}
-        srcSet={[640, 750, 1080].map((width) => `${imageUrl("hero-mobile.png", width)} ${width}w`).join(", ")}
+        src={imageUrl("hero-clean.png", 750)}
+        srcSet={[640, 750, 1080].map((width) => `${imageUrl("hero-clean.png", width)} ${width}w`).join(", ")}
         sizes="100vw"
         alt="Imóveis de alto padrão em São José dos Campos e região"
         loading="eager"
         fetchPriority="high"
         decoding="async"
-        className="absolute inset-0 h-full w-full object-cover object-[right_68%] sm:object-center"
+        className="absolute inset-0 h-full w-full object-cover object-[70%_center] sm:object-[center_68%]"
         style={{ filter: "brightness(1.16) saturate(1.08) contrast(1.02)" }}
       />
     </picture>
