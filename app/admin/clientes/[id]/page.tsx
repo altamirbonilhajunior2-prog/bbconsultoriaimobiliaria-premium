@@ -3,6 +3,7 @@ import ProposalLinks from "../../ProposalLinks";
 import { openClientProposal } from "./open-proposal";
 import DeleteTimelineEventButton from "./DeleteTimelineEventButton";
 import AttendanceForm from "./AttendanceForm";
+import LeadFormSummary from "../LeadFormSummary";
 import { attendanceHeading } from "../../../../lib/clients/attendance";
 import {
   notFound,
@@ -714,6 +715,7 @@ export default async function ClientePage({
             propertyTitle: true,
             status: true,
             notes: true,
+            sourcePage: true,
             createdAt: true,
             contactedAt: true,
           },
@@ -1058,6 +1060,9 @@ export default async function ClientePage({
             )}
           />
         </section>
+        {client.portalLeads.map(lead => (
+          <LeadFormSummary key={lead.id} sourcePage={lead.sourcePage} notes={lead.notes} propertyTitle={lead.propertyTitle} createdAt={lead.createdAt} />
+        ))}
         <section className="mt-8 grid gap-6 xl:grid-cols-[0.82fr_1.18fr]">
           <div className="space-y-6">
             <article className="border border-white/10 bg-[#0a0a0a] p-6">

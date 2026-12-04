@@ -7,6 +7,7 @@ import { GOOGLE_ADS_SOURCE_PREFIX } from "../../../lib/leads/google-ads";
 import { META_LEADS_SOURCE_PREFIX } from "../../../lib/leads/meta";
 
 import ContactLeadButton from "./ContactLeadButton";
+import LeadFormSummary from "./LeadFormSummary";
 import { pendingLeadWhere } from "../../../lib/clients/contact-lead";
 import DeleteLeadButton from "./DeleteLeadButton";
 import DeleteWhatsAppIntentButton from "./DeleteWhatsAppIntentButton";
@@ -859,6 +860,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                         </div>
 
                         <div>
+                          <LeadFormSummary sourcePage={lead.sourcePage} notes={lead.notes} propertyTitle={lead.propertyTitle} createdAt={lead.createdAt} />
                           <form
                             action={
                               updatePortalLeadAction
