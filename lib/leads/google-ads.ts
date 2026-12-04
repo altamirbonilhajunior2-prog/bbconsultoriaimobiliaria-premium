@@ -67,10 +67,12 @@ export function parseGoogleAdsLead(body: Record<string, unknown>) {
 }
 
 export async function saveGoogleAdsLead(prisma: PrismaClient, lead: ReturnType<typeof parseGoogleAdsLead>, interestTitle?: string, propertyCode = "GERAL") {
+  // Google reuses its dummy lead ID across forms; scope property tests without changing real lead deduplication.
+  const sourcePage = lead.test && propertyCode !== "GERAL" ? `${lead.sourcePage}/test/${propertyCode}` : lead.sourcePage;
   return prisma.$transaction(async tx => {
     // Same allocation lock as website leads; retries never create another contact.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(2026093001)`;
-    const existing = await tx.portalLead.findFirst({ where: { sourcePage: lead.sourcePage }, select: { id: true } });
+    const existing = await tx.portalLead.findFirst({ where: { sourcePage }, select: { id: true } });
     if (existing) return { id: existing.id, created: false };
     const property = propertyCode === "GERAL" ? null : await tx.property.findUnique({ where: { code: propertyCode }, select: { id: true, title: true } });
     if (propertyCode !== "GERAL" && !property) throw new Error("Mapped property unavailable");
@@ -82,7 +84,7 @@ export async function saveGoogleAdsLead(prisma: PrismaClient, lead: ReturnType<t
       (b.portalLeads[0]?.createdAt.getTime() ?? 0) || a.id - b.id);
     const saved = await tx.portalLead.create({ data: {
       propertyId: property?.id, propertyCode, propertyTitle: property?.title || interestTitle || "Interesse em imóveis — formulário Google Ads",
-      name: lead.name, phone: lead.phone, notes: lead.notes, sourcePage: lead.sourcePage,
+      name: lead.name, phone: lead.phone, notes: lead.notes, sourcePage,
       agentId: agents[0]?.id ?? null, status: lead.test ? "ENCERRADO" : "NOVO",
       consentVersion: GOOGLE_ADS_CONSENT_VERSION,
       consentText: "Contato recebido por envio do formulário hospedado no Google Ads, com a Política de Privacidade da B&B apresentada no formulário. Origem da solicitação de atendimento; não representa consentimento de publicidade no portal.",
