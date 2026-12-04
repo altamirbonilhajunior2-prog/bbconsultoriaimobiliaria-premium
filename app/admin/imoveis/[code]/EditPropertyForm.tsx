@@ -15,6 +15,8 @@ import {
 
   useMemo,
 
+  useRef,
+
   useState,
 
   type ChangeEvent,
@@ -37,6 +39,7 @@ import {
 import PropertyAddressFields from "../../components/PropertyAddressFields";
 
 import GoogleMapsInternalField from "../../components/GoogleMapsInternalField";
+import { missingNewPropertyFields as missingRequiredFields, type MissingPropertyField } from "../../../../lib/new-property-required-fields";
 
 
 
@@ -398,6 +401,25 @@ export default function EditPropertyForm({
 }: EditPropertyFormProps) {
 
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const missingNoticeRef = useRef<HTMLDivElement>(null);
+  const [missingFields, setMissingFields] = useState<MissingPropertyField[]>([]);
+  const [validationAttempt, setValidationAttempt] = useState(0);
+
+  useEffect(() => {
+    if (validationAttempt > 0) {
+      missingNoticeRef.current?.focus();
+      missingNoticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [validationAttempt]);
+
+  function focusMissingField(name: string) {
+    const field = formRef.current?.elements.namedItem(name);
+    if (field instanceof HTMLElement) {
+      field.focus();
+      field.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
 
 
 
@@ -799,10 +821,25 @@ export default function EditPropertyForm({
 
     <div>
 
-      {formState.message ? (
+      {missingFields.length > 0 ? (
+        <div ref={missingNoticeRef} role="alert" tabIndex={-1} className="mb-8 border border-amber-500/40 bg-amber-500/10 px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+          <p className="text-sm font-semibold text-amber-200">Preencha apenas os campos obrigatórios que faltam:</p>
+          <ul className="mt-2 list-inside list-disc text-sm text-amber-100">
+            {missingFields.map(field => (
+              <li key={field.name}>
+                <button type="button" onClick={() => focusMissingField(field.name)} className="min-h-11 text-left underline underline-offset-4">{field.label}</button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-zinc-300">Os demais campos podem ficar em branco. Seus dados preenchidos foram mantidos.</p>
+        </div>
+      ) : null}
+
+      {formState.message && missingFields.length === 0 ? (
 
         <div
 
+          role={formState.success ? "status" : "alert"}
           className={`mb-8 border px-5 py-4 ${
 
             formState.success
@@ -840,6 +877,24 @@ export default function EditPropertyForm({
 
 
       <form
+        ref={formRef}
+        noValidate
+        onSubmit={(event) => {
+          const missing = missingRequiredFields(new FormData(event.currentTarget), isAdmin);
+          setMissingFields(missing);
+          if (missing.length > 0) {
+            event.preventDefault();
+            setValidationAttempt(attempt => attempt + 1);
+            return;
+          }
+          // Keep the existing format/range checks for entered values.
+          if (!event.currentTarget.reportValidity()) event.preventDefault();
+        }}
+        onChange={(event) => {
+          if (validationAttempt > 0) {
+            setMissingFields(missingRequiredFields(new FormData(event.currentTarget), isAdmin));
+          }
+        }}
 
         action={formAction}
 
