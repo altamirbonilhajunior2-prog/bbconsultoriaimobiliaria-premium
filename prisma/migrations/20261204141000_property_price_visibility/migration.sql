@@ -1,0 +1,3 @@
+ALTER TABLE "Property"
+ADD COLUMN "showCondominium" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN "showPricePerSquareMeter" BOOLEAN NOT NULL DEFAULT true;

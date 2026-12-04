@@ -1,6 +1,8 @@
 
 "use server";
 
+import { priceVisibilityUpdate } from "../../../../lib/property-price-visibility";
+
 import { parsePropertyUse } from "../../../../lib/property-use";
 
 import { revalidatePath } from "next/cache";
@@ -730,6 +732,7 @@ export async function createPropertyAction(
               getText(formData, "price"),
             ),
             priceStartingFrom: formData.get("priceStartingFrom") === "true",
+            ...priceVisibilityUpdate(formData, propertyType, category),
 
             rentalPrice: parseDecimal(
               getText(formData, "rentalPrice"),

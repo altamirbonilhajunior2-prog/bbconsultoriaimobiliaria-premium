@@ -2,6 +2,7 @@ import { similarPropertyWhere, closestSimilarProperties } from "../../../lib/sim
 import { propertyUseLabels } from "../../../lib/property-use";
 
 import Link from "next/link";
+import { publicPriceVisibility } from "../../../lib/property-price-visibility";
 
 import { notFound } from "next/navigation";
 
@@ -1281,6 +1282,8 @@ export default async function PropertyPage({
 
 
 
+  const priceVisibility = publicPriceVisibility(currentProperty);
+
   const showStartingSalePrice =
     currentProperty.priceStartingFrom === true &&
     currentProperty.purpose !== "LOCACAO" &&
@@ -1986,6 +1989,7 @@ export default async function PropertyPage({
 
 
 
+              {priceVisibility.condominium && (
               <div className="border-b border-white/10 pb-4">
 
                 <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
@@ -2007,6 +2011,7 @@ export default async function PropertyPage({
                 </strong>
 
               </div>
+              )}
 
 
 
@@ -2184,6 +2189,7 @@ export default async function PropertyPage({
 
 
 
+            {priceVisibility.pricePerSquareMeter && (<>
             {currentProperty.purpose ===
 
             "VENDA_E_LOCACAO" ? (
@@ -2459,6 +2465,8 @@ export default async function PropertyPage({
             )}
 
 
+
+            </>)}
 
             <a
 

@@ -450,6 +450,8 @@ export default async function EditarImovelPage({
         property.price,
       ),
     priceStartingFrom: property.priceStartingFrom,
+    showCondominium: property.showCondominium,
+    showPricePerSquareMeter: property.showPricePerSquareMeter,
 
     rentalPrice:
       decimalToString(
