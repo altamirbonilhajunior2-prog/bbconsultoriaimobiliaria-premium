@@ -2,6 +2,8 @@ import { propertyUseLabels, type PropertyUseValue } from "../../lib/property-use
 import Link from "next/link";
 
 type PropertyCardProps = {
+  imageSizes?: string;
+  prefetch?: boolean;
   code: string;
   title: string;
   location: string;
@@ -18,6 +20,8 @@ type PropertyCardProps = {
 };
 
 export default function PropertyCard({
+  imageSizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw",
+  prefetch,
   code,
   title,
   location,
@@ -49,6 +53,7 @@ export default function PropertyCard({
     <article className="group flex h-full flex-col overflow-hidden border border-white/10 bg-[#0a0a0a] transition-all duration-500 hover:-translate-y-1 hover:border-amber-500/60 hover:shadow-[0_24px_70px_rgba(0,0,0,0.5)]">
       <Link
         href={propertyUrl}
+        prefetch={prefetch}
         aria-label={`Conhecer o imóvel ${title}, referência ${code}`}
         className="flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
       >
@@ -61,7 +66,7 @@ export default function PropertyCard({
             alt={`${title}, localizado em ${location}`}
             loading="lazy"
             decoding="async"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            sizes={imageSizes}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
           />
 
