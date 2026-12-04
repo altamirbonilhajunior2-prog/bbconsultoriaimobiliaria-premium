@@ -4,6 +4,7 @@ import type { PrismaClient } from "../../generated/prisma/client";
 import { BELLE_MONT_INTEREST } from "./belle-mont";
 import { metaConfig, metaEvents, parseMetaLead, saveMetaLead } from "./meta";
 import { parseGoogleAdsLead, saveGoogleAdsLead } from "./google-ads";
+import { getLeadFormSummary } from "./form-summary";
 
 const env = {
   META_LEADS_PAGE_ID: "123", META_LEADS_PAGE_TOKEN: "test-token", META_LEADS_APP_SECRET: "test-secret",
@@ -22,6 +23,32 @@ test("Belle Mont is opt-in and never replaces the existing Meta form mappings", 
   const event = {object: "page", entry: [{id: "123", changes: [{field: "leadgen", value: {leadgen_id: "777", page_id: "123", form_id: "999"}}]}]};
   assert.equal(metaEvents(event, original).length, 0);
   assert.equal(metaEvents(event, configured).length, 1);
+});
+
+test("qualified Belle Mont form keeps old delivery and shows both answers in the CRM summary", () => {
+  const original = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999"})!;
+  const config = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", META_BELLE_MONT_QUALIFIED_FORM_ID: "1000"})!;
+  assert.deepEqual(config.forms["456"], original.forms["456"]);
+  assert.deepEqual(config.forms["999"], original.forms["999"]);
+  assert.equal(config.forms["1000"].interestTitle, BELLE_MONT_INTEREST);
+  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", META_BELLE_MONT_QUALIFIED_FORM_ID: "456"})!.forms, original.forms);
+  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", META_BELLE_MONT_QUALIFIED_FORM_ID: "invalid"})!.forms, original.forms);
+  const event = {id:"778", pageId:"123", formId:"1000"};
+  const events = {object:"page",entry:[{id:"123",changes:["999","1000"].map(formId=>({field:"leadgen",value:{leadgen_id:formId,page_id:"123",form_id:formId}}))}]};
+  assert.equal(metaEvents(events, config).length, 2);
+  const questions = ["Você busca o imóvel para moradia ou investimento?", "Qual perfil de imóvel você procura? Conte os dormitórios e as características que considera importantes."];
+  const lead = parseMetaLead({id:event.id,form_id:event.formId,created_time:"2026-12-04T13:00:00Z",field_data:[
+    {name:"nome_completo",values:["<test lead: dummy data for nome_completo>"]},
+    {name:"telefone",values:["<test lead: dummy data for telefone>"]},
+    {name:questions[0].toLowerCase().replaceAll(" ","_"),values:["Investimento"]},
+    {name:questions[1].toLowerCase().replaceAll(" ","_"),values:["Studio com varanda e 1 vaga"]},
+  ]},event,config.forms[event.formId]);
+  assert.equal(lead.test,true);
+  assert.equal(lead.interestTitle,BELLE_MONT_INTEREST);
+  assert.deepEqual(getLeadFormSummary(lead.sourcePage,lead.notes)?.answers,[
+    {question:questions[0],answer:"Investimento"},
+    {question:questions[1].replace("Conte", "conte"),answer:"Studio com varanda e 1 vaga"},
+  ]);
 });
 
 test("both channels save Belle Mont interest, preserve other campaigns, and deduplicate retries", async () => {
