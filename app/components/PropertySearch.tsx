@@ -31,6 +31,7 @@ type PropertyPurpose =
   | "Venda e locação";
 
 type PropertySearchProps = {
+  compact?: boolean;
   showPurpose?: boolean;
   defaultPurpose?: PropertyPurpose;
   showCustomSearchCTA?: boolean;
@@ -128,11 +129,13 @@ function isPropertyPurpose(
 }
 
 export default function PropertySearch({
+  compact = false,
   showPurpose = true,
   defaultPurpose = "Venda",
   showCustomSearchCTA = false,
   searchState,
 }: PropertySearchProps) {
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -969,12 +972,7 @@ export default function PropertySearch({
     );
   }
 
-  return (
-    <>
-      <section className="border-b border-white/10 bg-black">
-        <div className="mx-auto max-w-[1720px] px-6 py-8 lg:px-10 xl:px-12">
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
-            {showPurpose && (
+  const purposeField = (<>{showPurpose && (
               <label className="flex min-w-0 flex-col gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                   Finalidade
@@ -1002,9 +1000,9 @@ export default function PropertySearch({
                   </option>
                 </select>
               </label>
-            )}
+            )}</>);
 
-            <label className="flex min-w-0 flex-col gap-2">
+  const profileField = (<><label className="flex min-w-0 flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                 Perfil da oportunidade
               </span>
@@ -1041,9 +1039,9 @@ export default function PropertySearch({
                   ),
                 )}
               </select>
-            </label>
+            </label></>);
 
-            <label className="flex min-w-0 flex-col gap-2">
+  const stateField = (<><label className="flex min-w-0 flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                 Estado
               </span>
@@ -1072,9 +1070,9 @@ export default function PropertySearch({
                   ),
                 )}
               </select>
-            </label>
+            </label></>);
 
-            <label className="flex min-w-0 flex-col gap-2">
+  const cityField = (<><label className="flex min-w-0 flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                 Cidade
               </span>
@@ -1101,9 +1099,9 @@ export default function PropertySearch({
                   ),
                 )}
               </select>
-            </label>
+            </label></>);
 
-            <MultiSelectField
+  const neighborhoodField = (<><MultiSelectField
               label="Bairro"
               options={
                 neighborhoods
@@ -1122,9 +1120,9 @@ export default function PropertySearch({
               }
               disabled={!city}
               disabledLabel="Selecione a cidade primeiro"
-            />
+            /></>);
 
-            <label className="flex min-w-0 flex-col gap-2">
+  const developmentField = (<><label className="flex min-w-0 flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                 Condomínio ou edifício
               </span>
@@ -1166,9 +1164,9 @@ export default function PropertySearch({
                   ),
                 )}
               </select>
-            </label>
+            </label></>);
 
-            <label className="flex min-w-0 flex-col gap-2">
+  const useField = (<><label className="flex min-w-0 flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">Uso</span>
               <select
                 value={propertyUse}
@@ -1180,9 +1178,9 @@ export default function PropertySearch({
                   <option key={value} value={value}>{label}</option>
                 ))}
               </select>
-            </label>
+            </label></>);
 
-            <MultiSelectField
+  const typeField = (<><MultiSelectField
               label="Tipo de imóvel"
               options={
                 selectablePropertyTypes
@@ -1199,9 +1197,9 @@ export default function PropertySearch({
               onClear={
                 clearPropertyTypes
               }
-            />
+            /></>);
 
-            <label className="flex min-w-0 flex-col gap-2">
+  const categoryField = (<><label className="flex min-w-0 flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                 Categoria
               </span>
@@ -1262,9 +1260,9 @@ export default function PropertySearch({
                   </>
                 )}
               </select>
-            </label>
+            </label></>);
 
-            {shouldShowBedrooms && (
+  const bedroomsField = (<>{shouldShowBedrooms && (
               <label className="flex min-w-0 flex-col gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                   Dormitórios
@@ -1309,9 +1307,9 @@ export default function PropertySearch({
                   )}
                 </select>
               </label>
-            )}
+            )}</>);
 
-            <label className="flex min-w-0 flex-col gap-2">
+  const valueField = (<><label className="flex min-w-0 flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
                 Valor
               </span>
@@ -1352,7 +1350,53 @@ export default function PropertySearch({
                     ),
                   )}
               </select>
-            </label>
+            </label></>);
+
+  if (compact) {
+    return (
+      <section aria-label="Pesquisar imóveis" className="border-b border-white/10 bg-black">
+        <form onSubmit={(event) => { event.preventDefault(); handleSearch(); }} className="mx-auto max-w-[1720px] px-5 py-5 sm:px-6 lg:px-8 xl:px-10">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-[1fr_1.5fr_1.5fr_auto] md:items-end">
+            {purposeField}
+            {typeField}
+            <div className="col-span-2 min-w-0 md:col-span-1">{cityField}</div>
+            <button type="submit" className="col-span-2 min-h-12 bg-[#ddb461] px-6 text-xs font-bold uppercase tracking-[0.12em] text-black transition hover:bg-[#edc876] md:col-span-1 md:min-h-14">Buscar imóveis</button>
+          </div>
+          <button type="button" aria-expanded={showMoreFilters} aria-controls="home-more-filters" onClick={() => setShowMoreFilters(!showMoreFilters)} className="mt-2 min-h-11 text-sm font-semibold text-amber-400 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-amber-400">
+            {showMoreFilters ? 'Menos filtros −' : 'Mais filtros +'}
+          </button>
+          <div id="home-more-filters" className={showMoreFilters ? 'mt-3 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2 lg:grid-cols-4' : 'hidden'}>
+            {stateField}
+            {neighborhoodField}
+            {developmentField}
+            {profileField}
+            {useField}
+            {categoryField}
+            {bedroomsField}
+            {valueField}
+            <button type="submit" className="min-h-12 bg-[#ddb461] px-6 text-xs font-bold uppercase tracking-[0.12em] text-black transition hover:bg-[#edc876] sm:col-span-2 lg:col-span-4">Buscar com estes filtros</button>
+          </div>
+        </form>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section className="border-b border-white/10 bg-black">
+        <div className="mx-auto max-w-[1720px] px-6 py-8 lg:px-10 xl:px-12">
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+            {purposeField}
+            {profileField}
+            {stateField}
+            {cityField}
+            {neighborhoodField}
+            {developmentField}
+            {useField}
+            {typeField}
+            {categoryField}
+            {bedroomsField}
+            {valueField}
 
             {showCustomSearchCTA ? (
               <div className="grid gap-5 md:col-span-2 xl:col-span-3 xl:grid-cols-2 2xl:col-span-5">

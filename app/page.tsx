@@ -130,6 +130,8 @@ export default async function Home() {
     await prisma.property.findMany({
       where: {
         published: true,
+        highlight: true,
+        status: "DISPONIVEL",
       },
 
       select: {
@@ -155,7 +157,7 @@ export default async function Home() {
       orderBy: [
         {
           price: {
-            sort: "desc",
+            sort: "asc",
             nulls: "last",
           },
         },
@@ -176,7 +178,7 @@ export default async function Home() {
         },
       ],
 
-      take: 4,
+      take: 9,
     });
 
   const cards =
@@ -279,17 +281,17 @@ export default async function Home() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#050505] text-white">
       <Header />
-<HomeSearchExperience />
+      <HomeSearchExperience />
 
-      <section className="mx-auto max-w-[1720px] px-5 pb-20 pt-20 sm:px-6 lg:px-8 xl:px-10">
+      <section id="oportunidades" className="mx-auto max-w-[1720px] scroll-mt-28 px-5 pb-14 pt-8 sm:px-6 lg:scroll-mt-36 lg:px-8 xl:px-10">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-amber-400">
-              Imóveis selecionados
+              Para morar ou investir
             </p>
 
-            <h2 className="mt-3 font-serif text-4xl font-normal leading-none md:text-5xl">
-              Seleção exclusiva B&amp;B
+            <h2 className="mt-3 max-w-3xl font-serif text-3xl font-normal leading-tight md:text-4xl">
+              Oportunidades selecionadas pela B&amp;B
             </h2>
           </div>
 
@@ -302,11 +304,13 @@ export default async function Home() {
         </div>
 
         {cards.length > 0 ? (
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map(
               (property) => (
                 <PropertyCard
                   key={property.code}
+                  imageSizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 50vw, (max-width: 1720px) 33vw, 540px"
+                  prefetch={false}
                   code={property.code}
                   title={property.title}
                   location={property.location}
