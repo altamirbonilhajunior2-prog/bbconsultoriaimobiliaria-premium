@@ -41,7 +41,7 @@ export default function HomeSearchExperience() {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">Conexões que constroem patrimônio</p>
           <h1 className="mt-3 max-w-3xl font-serif text-3xl leading-tight text-white sm:text-4xl lg:text-5xl">Imóveis em São José dos Campos e região.</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-200 sm:text-base">Encontre seu próximo imóvel com a seleção e o atendimento da B&amp;B.</p>
-          <p className="mt-3 max-w-3xl text-sm font-semibold leading-6 text-[#FFD700] sm:text-base">Mais que imóveis. Consultoria para grandes decisões. Construindo valor. Realizando sonhos.</p>
+          <p className="mt-3 max-w-3xl text-sm font-semibold leading-6 text-[#FFD700] sm:text-base lg:text-xl lg:leading-8">Mais que imóveis. Consultoria para grandes decisões. Construindo valor. Realizando sonhos.</p>
         </div>
       </section>
       <Suspense fallback={<div className="h-64 animate-pulse border-b border-white/10 bg-[#111111] md:h-40" />}>
