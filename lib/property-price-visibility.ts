@@ -6,7 +6,7 @@ type PropertyPriceVisibility = {
 };
 
 export function priceVisibilityControls(propertyType: string, category: string) {
-  const rural = propertyType.toUpperCase() === "RURAL" && category === "Área Rural";
+  const rural = propertyType.toUpperCase() === "RURAL";
   const standardHouse = propertyType.toUpperCase() === "CASA" && category === "Padrão";
   return { condominium: rural || standardHouse, pricePerSquareMeter: rural };
 }
