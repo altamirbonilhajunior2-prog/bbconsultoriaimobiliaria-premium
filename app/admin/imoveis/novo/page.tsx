@@ -6,6 +6,7 @@ import {
   useActionState,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { propertyUseLabels } from "../../../../lib/property-use";
@@ -18,6 +19,7 @@ import {
 } from "./actions";
 import PropertyAddressFields from "../../components/PropertyAddressFields";
 import GoogleMapsInternalField from "../../components/GoogleMapsInternalField";
+import { missingNewPropertyFields, type MissingPropertyField } from "../../../../lib/new-property-required-fields";
 
 type PropertyType =
   keyof typeof propertyTypes;
@@ -80,6 +82,26 @@ const codePrefixes: Record<
 };
 
 export default function NovoImovelPage() {
+  const formRef = useRef<HTMLFormElement>(null);
+  const missingNoticeRef = useRef<HTMLDivElement>(null);
+  const [missingFields, setMissingFields] = useState<MissingPropertyField[]>([]);
+  const [validationAttempt, setValidationAttempt] = useState(0);
+
+  useEffect(() => {
+    if (validationAttempt > 0) {
+      missingNoticeRef.current?.focus();
+      missingNoticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [validationAttempt]);
+
+  function focusMissingField(name: string) {
+    const field = formRef.current?.elements.namedItem(name);
+    if (field instanceof HTMLElement) {
+      field.focus();
+      field.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
   const [category, setCategory] = useState<string>("Padrão");
   const [
     formState,
@@ -301,8 +323,23 @@ export default function NovoImovelPage() {
             </p>
           </div>
 
-          {formState.message ? (
+          {missingFields.length > 0 ? (
+            <div ref={missingNoticeRef} role="alert" tabIndex={-1} className="mt-6 border border-amber-500/40 bg-amber-500/10 px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+              <p className="text-sm font-semibold text-amber-200">Preencha apenas os campos obrigatórios que faltam:</p>
+              <ul className="mt-2 list-inside list-disc text-sm text-amber-100">
+                {missingFields.map(field => (
+                  <li key={field.name}>
+                    <button type="button" onClick={() => focusMissingField(field.name)} className="min-h-11 text-left underline underline-offset-4">{field.label}</button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-zinc-300">Os demais campos podem ficar em branco. Seus dados preenchidos foram mantidos.</p>
+            </div>
+          ) : null}
+
+          {formState.message && missingFields.length === 0 ? (
             <div
+              role={formState.success ? "status" : "alert"}
               className={`mt-6 border px-5 py-4 ${
                 formState.success
                   ? "border-emerald-500/30 bg-emerald-500/10"
@@ -330,7 +367,25 @@ export default function NovoImovelPage() {
         </div>
 
         <form
+          ref={formRef}
+          noValidate
           action={formAction}
+          onSubmit={(event) => {
+            const missing = missingNewPropertyFields(new FormData(event.currentTarget), accessData?.isAdmin ?? false);
+            setMissingFields(missing);
+            if (missing.length > 0) {
+              event.preventDefault();
+              setValidationAttempt(attempt => attempt + 1);
+              return;
+            }
+            // Preserve format/range checks for values the user chose to enter.
+            if (!event.currentTarget.reportValidity()) event.preventDefault();
+          }}
+          onChange={(event) => {
+            if (validationAttempt > 0) {
+              setMissingFields(missingNewPropertyFields(new FormData(event.currentTarget), accessData?.isAdmin ?? false));
+            }
+          }}
           className="mt-10 space-y-10"
         >
           <section className={sectionClass}>

@@ -2,6 +2,7 @@
 "use server";
 
 import { priceVisibilityUpdate } from "../../../../lib/property-price-visibility";
+import { missingNewPropertyFields, missingPropertyMessage } from "../../../../lib/new-property-required-fields";
 
 import { parsePropertyUse } from "../../../../lib/property-use";
 
@@ -298,6 +299,11 @@ export async function createPropertyAction(
 
   const title = getText(formData, "title");
 
+  const missingFields = missingNewPropertyFields(formData, access.isAdmin);
+  if (missingFields.length > 0) {
+    return { success: false, message: missingPropertyMessage(missingFields) };
+  }
+
   const ownerId = getOptionalInteger(
     formData,
     "ownerId",
@@ -368,13 +374,6 @@ export async function createPropertyAction(
   const status = mapStatus(
     getText(formData, "status"),
   );
-
-  if (!title || !neighborhood || !category) {
-    return {
-      success: false,
-      message: "Preencha título, bairro e categoria.",
-    };
-  }
 
   if (title.length > 200) {
     return {
