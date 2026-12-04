@@ -18,6 +18,8 @@ const questionLabels: Record<string, string> = {
   PROPERTY_TYPE: "Tipo de imóvel", PRICE_RANGE: "Faixa de valor",
   PREFERRED_LOCATION: "Localização desejada", CITY: "Cidade",
   REALTOR_HELP_GOAL: "Objetivo", PURCHASE_TIMELINE: "Prazo de compra",
+  EMAIL: "E-mail", WORK_EMAIL: "E-mail profissional", COMPANY_NAME: "Empresa",
+  POSTAL_CODE: "CEP", REGION: "Estado", COUNTRY: "País", STREET_ADDRESS: "Endereço",
 };
 
 export function parseGoogleAdsLead(body: Record<string, unknown>) {
@@ -47,8 +49,10 @@ export function parseGoogleAdsLead(body: Record<string, unknown>) {
     else if (typeof id === "number" && Number.isSafeInteger(id) && id >= 0) notes.push(`${column}: ${id}`);
   }
   for (const [id, field] of fields) {
-    if (questionLabels[id] || id.startsWith("CUSTOM_")) {
-      notes.push(`${questionLabels[id] ?? (field.label || id)}: ${field.value}`);
+    if (!["FULL_NAME", "FIRST_NAME", "LAST_NAME", "PHONE_NUMBER"].includes(id) &&
+        !/^(?:GCLID|GCL_ID|GOOGLE_KEY|UTM_)/i.test(id)) {
+      const label = (questionLabels[id] ?? (field.label || id.replaceAll("_", " "))).replace(/[\r\n]+/g, " ");
+      notes.push(`${label}: ${field.value.replace(/[\r\n]+/g, " ")}`);
     }
   }
   const submittedAt = typeof body.lead_submit_time === "string" &&
