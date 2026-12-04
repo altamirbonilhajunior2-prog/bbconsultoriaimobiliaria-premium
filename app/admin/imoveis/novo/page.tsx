@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PropertyPriceVisibilityFields from "../../components/PropertyPriceVisibilityFields";
 import {
   useActionState,
   useEffect,
@@ -79,6 +80,7 @@ const codePrefixes: Record<
 };
 
 export default function NovoImovelPage() {
+  const [category, setCategory] = useState<string>("Padrão");
   const [
     formState,
     formAction,
@@ -609,11 +611,11 @@ export default function NovoImovelPage() {
                 <select
                   name="propertyType"
                   value={propertyType}
-                  onChange={(event) =>
-                    setPropertyType(
-                      event.target.value as PropertyType,
-                    )
-                  }
+                  onChange={(event) => {
+                    const type = event.target.value as PropertyType;
+                    setPropertyType(type);
+                    setCategory(propertyTypes[type][0]);
+                  }}
                   className={inputClass}
                 >
                   {Object.keys(
@@ -648,6 +650,8 @@ export default function NovoImovelPage() {
 
                 <select
                   name="category"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
                   className={inputClass}
                 >
                   {categories.map(
@@ -885,6 +889,7 @@ export default function NovoImovelPage() {
                 />
               </label>
             </div>
+            <PropertyPriceVisibilityFields propertyType={propertyType} category={category} />
           </section>
 
           <section className={sectionClass}>

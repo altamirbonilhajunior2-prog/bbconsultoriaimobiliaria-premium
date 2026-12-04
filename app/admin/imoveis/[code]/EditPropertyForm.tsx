@@ -3,6 +3,7 @@
 
 
 import Link from "next/link";
+import PropertyPriceVisibilityFields from "../../components/PropertyPriceVisibilityFields";
 
 import { useRouter } from "next/navigation";
 
@@ -175,6 +176,8 @@ type EditableProperty = {
 
   price: string | null;
   priceStartingFrom?: boolean;
+  showCondominium: boolean;
+  showPricePerSquareMeter: boolean;
 
   rentalPrice: string | null;
 
@@ -1811,6 +1814,12 @@ export default function EditPropertyForm({
 
           </div>
 
+          <PropertyPriceVisibilityFields
+            propertyType={propertyType}
+            category={category}
+            showCondominium={property.showCondominium}
+            showPricePerSquareMeter={property.showPricePerSquareMeter}
+          />
         </section>
 
 
