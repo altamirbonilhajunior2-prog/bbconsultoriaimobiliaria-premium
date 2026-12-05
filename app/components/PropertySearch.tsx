@@ -13,7 +13,7 @@ import {
 import MultiSelectField from "./MultiSelectField";
 import { trackWhatsAppClick } from "./whatsappTracking";
 import { getCities } from "../data/location/cities";
-import { getNeighborhoods } from "../data/location/neighborhoods";
+import { useSearchNeighborhoods } from "./useSearchNeighborhoods";
 import {
   propertyTypes,
   stateOptions,
@@ -326,18 +326,7 @@ export default function PropertySearch({
     city,
   ]);
 
-  const neighborhoods =
-    useMemo(
-      () =>
-        city
-          ? [
-              ...getNeighborhoods(
-                city,
-              ),
-            ]
-          : [],
-      [city],
-    );
+  const neighborhoods = useSearchNeighborhoods(state, city);
 
   const singlePropertyType =
     selectedPropertyTypes.length === 1

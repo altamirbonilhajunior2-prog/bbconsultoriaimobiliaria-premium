@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { getCities } from "../data/location/cities";
-import { getNeighborhoods } from "../data/location/neighborhoods";
+import { useSearchNeighborhoods } from "./useSearchNeighborhoods";
 import {
   propertyTypes,
   values,
@@ -74,12 +74,7 @@ export default function SearchPanel() {
     [propertyType],
   );
 
-  const neighborhoods = useMemo(
-    () => [
-      ...getNeighborhoods(city),
-    ],
-    [city],
-  );
+  const neighborhoods = useSearchNeighborhoods("SP", city);
 
   function handlePropertyTypeChange(
     event: ChangeEvent<HTMLSelectElement>,
