@@ -21,6 +21,7 @@ export const citiesByState: Record<
     "Pindamonhangaba",
     "Tremembé",
     "Campos do Jordão",
+    "São Bernardo do Campo",
   ],
 };
 

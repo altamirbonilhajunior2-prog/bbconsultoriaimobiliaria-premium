@@ -72,6 +72,28 @@ export default function NeighborhoodGeolocationField({
 
   const neighborhood = value ?? internalValue;
 
+  const optionsKey = JSON.stringify([state?.trim().toUpperCase(), city?.trim()]);
+  const [options, setOptions] = useState<{ key: string; names: string[]; error?: boolean }>({ key: "", names: [] });
+  const visibleOptions = options.key === optionsKey ? options.names : [];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      if (!state?.trim() || !city?.trim()) return;
+      try {
+        const query = new URLSearchParams({ state: state.trim(), city: city.trim() });
+        const response = await fetch(`/api/admin/neighborhood-options?${query}`, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Não foi possível carregar os bairros.");
+        const names: unknown = await response.json();
+        if (!Array.isArray(names) || !names.every(name => typeof name === "string")) throw new Error("Lista inválida.");
+        if (!controller.signal.aborted) setOptions({ key: optionsKey, names });
+      } catch {
+        if (!controller.signal.aborted) setOptions({ key: optionsKey, names: [], error: true });
+      }
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [state, city, optionsKey]);
+
   const [result, setResult] = useState<LookupResult | null>(
     null,
   );
@@ -266,6 +288,27 @@ export default function NeighborhoodGeolocationField({
 
   return (
     <>
+      <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-2">
+        <span className={labelClass}>Bairros cadastrados (A–Z)</span>
+        <select
+          aria-label="Bairros cadastrados (A–Z)"
+          className={inputClass}
+          value=""
+          disabled={visibleOptions.length === 0}
+          onChange={(event) => {
+            if (event.target.value) handleNeighborhoodChange(event.target.value);
+          }}
+        >
+          <option value="">{visibleOptions.length ? "Selecione um bairro" : "Digite o bairro no campo abaixo"}</option>
+          {visibleOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+        <span className="text-xs text-zinc-500">
+          {options.key === optionsKey && options.error
+            ? "Lista indisponível no momento. Você pode digitar o bairro normalmente."
+            : "Selecione para preencher o campo Bairro ou digite um bairro novo."}
+        </span>
+      </label>
       <label className="flex flex-col gap-2">
         <span className={labelClass}>Bairro</span>
 
@@ -299,6 +342,8 @@ export default function NeighborhoodGeolocationField({
           após a confirmação do pin e o salvamento do imóvel.
         </span>
       </label>
+
+      </div>
 
       {result?.error ? (
         <p className="text-sm text-red-300 md:col-span-2 xl:col-span-4">
