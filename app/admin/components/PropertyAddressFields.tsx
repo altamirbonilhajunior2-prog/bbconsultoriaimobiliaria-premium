@@ -3,12 +3,14 @@
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ChangeEvent,
 } from "react";
 
 import NeighborhoodGeolocationField from "./NeighborhoodGeolocationField";
+import { citiesByState } from "../../data/location/cities";
 
 type CepResult = {
   found: boolean;
@@ -97,8 +99,13 @@ export default function PropertyAddressFields({
   defaultDevelopment = "",
   canCreateDevelopment = false,
 }: PropertyAddressFieldsProps) {
+  const cityListId = useId();
   const [state, setState] = useState(defaultState);
   const [city, setCity] = useState(defaultCity);
+  const cityOptions = uniqueSortedNames([
+    ...(citiesByState[state.trim().toUpperCase() as keyof typeof citiesByState] ?? []),
+    ...(city ? [city] : []),
+  ]);
 
   const [neighborhood, setNeighborhood] = useState(
     defaultNeighborhood,
@@ -661,6 +668,7 @@ export default function PropertyAddressFields({
 
         <input
           name="city"
+          list={cityListId}
           type="text"
           required
           value={city}
@@ -676,6 +684,9 @@ export default function PropertyAddressFields({
           }}
           className={inputClass}
         />
+        <datalist id={cityListId}>
+          {cityOptions.map(name => <option key={name} value={name} />)}
+        </datalist>
       </label>
 
       <NeighborhoodGeolocationField
