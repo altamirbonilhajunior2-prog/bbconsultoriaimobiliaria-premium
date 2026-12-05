@@ -5,7 +5,6 @@ export const citiesByState: Record<
   string[]
 > = {
   SP: [
-    "São Bernardo do Campo",
     "São José dos Campos",
     "Jacareí",
     "Caçapava",
@@ -22,6 +21,7 @@ export const citiesByState: Record<
     "Pindamonhangaba",
     "Tremembé",
     "Campos do Jordão",
+    "São Bernardo do Campo",
   ],
 };
 
