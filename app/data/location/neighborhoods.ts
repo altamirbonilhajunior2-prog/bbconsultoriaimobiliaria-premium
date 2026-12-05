@@ -63,7 +63,7 @@ export function getNeighborhoods(city: string) {
     return [];
   }
 
-  return neighborhoodsByCity[
-    city as CityName
-  ] as readonly string[];
+  return [...neighborhoodsByCity[city as CityName]].sort((a, b) =>
+    a.localeCompare(b, "pt-BR", { sensitivity: "base", numeric: true }),
+  );
 }
