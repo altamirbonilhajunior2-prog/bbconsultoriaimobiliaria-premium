@@ -7,6 +7,7 @@ import { GOOGLE_ADS_SOURCE_PREFIX } from "../../../lib/leads/google-ads";
 import { META_LEADS_SOURCE_PREFIX } from "../../../lib/leads/meta";
 
 import ContactLeadButton from "./ContactLeadButton";
+import AttendClientButton from "./AttendClientButton";
 import LeadFormSummary from "./LeadFormSummary";
 import { pendingLeadWhere } from "../../../lib/clients/contact-lead";
 import DeleteLeadButton from "./DeleteLeadButton";
@@ -420,12 +421,15 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           ) : null}
                         </div>
 
-                        <Link
-                          href={`/admin/clientes/${client.id}`}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center border border-amber-500 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400 transition hover:bg-amber-500 hover:text-black"
-                        >
-                          Abrir ficha
-                        </Link>
+                        <div className="flex flex-wrap gap-3">
+                          <AttendClientButton name={client.name} phone={client.phone} />
+                          <Link
+                            href={`/admin/clientes/${client.id}`}
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center border border-amber-500 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400 transition hover:bg-amber-500 hover:text-black"
+                          >
+                            Abrir ficha
+                          </Link>
+                        </div>
                       </div>
 
                       <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-5">
@@ -743,11 +747,6 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
             <div className="space-y-5">
               {leads.map(
                 (lead) => {
-                  const message =
-                    encodeURIComponent(
-                      `Olá, ${lead.name}. Sou da B&B Consultoria Imobiliária. Recebemos seu interesse em nosso atendimento imobiliário. Como podemos ajudar?`,
-                    );
-
                   const deleteAction =
                     deletePortalLeadAction.bind(
                       null,
@@ -800,18 +799,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                             }
                           </h2>
 
-                          <a
-                            href={`https://wa.me/${lead.phone}?text=${message}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-3 inline-flex text-sm font-medium text-amber-400 hover:text-amber-300"
-                          >
-                            {formatPhone(
-                              lead.phone,
-                            )}{" "}
-                            · abrir
-                            WhatsApp
-                          </a>
+                          <p className="mt-3 text-sm text-zinc-400">{formatPhone(lead.phone)}</p>
+                          <div className="mt-3"><AttendClientButton name={lead.name} phone={lead.phone} /></div>
                         </div>
 
                         <div className="text-sm leading-7 text-zinc-400">
