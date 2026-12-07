@@ -4,6 +4,7 @@ import { openClientProposal } from "./open-proposal";
 import DeleteTimelineEventButton from "./DeleteTimelineEventButton";
 import AttendanceForm from "./AttendanceForm";
 import LeadFormSummary from "../LeadFormSummary";
+import AttendClientButton from "../AttendClientButton";
 import { attendanceHeading } from "../../../../lib/clients/attendance";
 import {
   notFound,
@@ -848,19 +849,6 @@ export default async function ClientePage({
     client.proposals.length +
     client.rentalProposals.length +
     client.commercialEvents.length;
-  const whatsappDigits =
-    client.phone.replace(
-      /\D/g,
-      "",
-    );
-  const whatsappPhone =
-    whatsappDigits.startsWith("55")
-      ? whatsappDigits
-      : `55${whatsappDigits}`;
-  const whatsappMessage =
-    encodeURIComponent(
-      `Olá, ${client.name}. Sou da B&B Consultoria Imobiliária. Recebemos seu interesse em nosso atendimento imobiliário. Como podemos ajudar?`,
-    );
   const latestEvent =
     client.commercialEvents[0] ??
     null;
@@ -936,14 +924,7 @@ export default async function ClientePage({
                 }
               </p>
             </div>
-            <a
-              href={`https://wa.me/${whatsappPhone}?text=${whatsappMessage}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-12 items-center justify-center border border-emerald-500/40 bg-emerald-500/10 px-6 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300 transition hover:bg-emerald-500 hover:text-black"
-            >
-              Abrir WhatsApp
-            </a>
+            <AttendClientButton name={client.name} phone={client.phone} />
           </div>
         </header>
         {erro === "proposta" && <p role="alert" className="mt-5 border border-red-500/30 p-4 text-sm text-red-300">
