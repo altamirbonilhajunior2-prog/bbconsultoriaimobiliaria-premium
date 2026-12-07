@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { setClientActive } from "../../../../lib/clients/activation";
 import ProposalLinks from "../../ProposalLinks";
 import { openClientProposal } from "./open-proposal";
 import DeleteTimelineEventButton from "./DeleteTimelineEventButton";
@@ -573,106 +574,16 @@ async function scheduleVisitAction(
     `/admin/clientes/${clientId}?ok=visita`,
   );
 }
-async function deleteClientAction(
-  clientId: number,
-  formData: FormData,
-) {
+async function changeClientActivityAction(clientId: number, active: boolean, formData: FormData) {
   "use server";
-  const access =
-    await getAccessContext();
-  if (!access.isAdmin) {
-    redirect(
-      `/admin/clientes/${clientId}?erro=excluir-permissao`,
-    );
-  }
-  if (
-    !Number.isInteger(clientId) ||
-    clientId <= 0
-  ) {
-    redirect(
-      "/admin/clientes",
-    );
-  }
-  const confirmation = String(
-    formData.get(
-      "deleteConfirmation",
-    ) ?? "",
-  )
-    .trim()
-    .toUpperCase();
-  if (confirmation !== "EXCLUIR") {
-    redirect(
-      `/admin/clientes/${clientId}?erro=excluir-confirmacao`,
-    );
-  }
-  const client =
-    await prisma.client.findUnique({
-      where: {
-        id: clientId,
-      },
-      select: {
-        id: true,
-        _count: {
-          select: {
-            portalLeads: true,
-            visits: true,
-            proposals: true,
-            rentalProposals: true,
-            commercialEvents: true,
-          },
-        },
-      },
-    });
-  if (!client) {
-    notFound();
-  }
-  await prisma.$transaction(
-    async (tx) => {
-      await tx.portalLead.updateMany({
-        where: {
-          clientId,
-        },
-        data: {
-          clientId: null,
-        },
-      });
-      await tx.propertyVisit.updateMany({
-        where: {
-          clientId,
-        },
-        data: {
-          clientId: null,
-        },
-      });
-      await tx.propertyProposal.updateMany({
-        where: {
-          clientId,
-        },
-        data: {
-          clientId: null,
-        },
-      });
-      await tx.propertyRentalProposal.updateMany({
-        where: {
-          clientId,
-        },
-        data: {
-          clientId: null,
-        },
-      });
-      await tx.client.delete({
-        where: {
-          id: clientId,
-        },
-      });
-    },
-  );
-  revalidatePath(
-    "/admin/clientes",
-  );
-  redirect(
-    "/admin/clientes?ok=cliente-excluido",
-  );
+  const access = await getAccessContext();
+  if (!access.isAdmin) redirect(`/admin/clientes/${clientId}?erro=atividade-permissao`);
+  if (formData.get("confirmActivity") !== "sim") redirect(`/admin/clientes/${clientId}?erro=atividade-confirmacao`);
+  await setClientActive(prisma, clientId, active, access.isAdmin);
+  revalidatePath("/admin");
+  revalidatePath("/admin/clientes");
+  revalidatePath(`/admin/clientes/${clientId}`);
+  redirect(`/admin/clientes/${clientId}?ok=${active ? "reativado" : "inativado"}`);
 }
 export default async function ClientePage({
   params,
@@ -830,11 +741,8 @@ export default async function ClientePage({
       null,
       client.id,
     );
-  const deleteClient =
-    deleteClientAction.bind(
-      null,
-      client.id,
-    );
+  const isInactive = client.status === "INATIVO";
+  const changeClientActivity = changeClientActivityAction.bind(null, client.id, isInactive);
   const updateClient =
     updateClientAction.bind(
       null,
@@ -924,9 +832,9 @@ export default async function ClientePage({
               </p>
             </div>
             {access.isAdmin && <a
-              href="#excluir-cliente"
+              href="#situacao-cliente"
               className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"
-            >Excluir cliente</a>}
+            >{isInactive ? "Reativar cliente" : "Marcar como inativo"}</a>}
           </div>
         </header>
         {erro === "proposta" && <p role="alert" className="mt-5 border border-red-500/30 p-4 text-sm text-red-300">
@@ -955,24 +863,24 @@ export default async function ClientePage({
             </p>
           </div>
         ) : null}
-        {erro === "excluir-confirmacao" ? (
+        {erro === "atividade-confirmacao" ? (
           <div className="mt-6 border border-red-500/40 bg-red-500/10 px-5 py-4">
             <p className="text-sm font-semibold text-red-300">
-              Exclusão não confirmada.
+              Alteração não confirmada.
             </p>
             <p className="mt-2 text-xs leading-5 text-zinc-400">
-              Para excluir definitivamente este cliente,
-              digite EXCLUIR no campo de confirmação.
+              Marque a confirmação antes de alterar a situação do cliente.
             </p>
           </div>
         ) : null}
-        {erro === "excluir-permissao" ? (
+        {erro === "atividade-permissao" ? (
           <div className="mt-6 border border-red-500/40 bg-red-500/10 px-5 py-4">
             <p className="text-sm font-semibold text-red-300">
-              Apenas administradores podem excluir clientes.
+              Apenas administradores podem inativar ou reativar clientes.
             </p>
           </div>
         ) : null}
+        {(ok === "inativado" || ok === "reativado") && <p role="status" className="mt-6 border border-emerald-500/40 p-4 text-sm text-emerald-300">Cliente {ok === "inativado" ? "marcado como inativo" : "reativado"}. Cadastro, histórico e vínculos preservados.</p>}
         {ok === "novo-cliente" ? (
           <div role="status" className="mt-6 border border-emerald-500/40 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-300">
             Cliente cadastrado com sucesso. Os imóveis de interesse selecionados estão vinculados ao histórico abaixo.
@@ -1216,51 +1124,21 @@ export default async function ClientePage({
               )}
             </article>
             {access.isAdmin ? (
-              <article id="excluir-cliente" className="scroll-mt-6 border border-red-500/30 bg-red-500/[0.04] p-6">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-red-300">
-                  Administração
-                </p>
-                <h2 className="mt-2 font-serif text-2xl text-white">
-                  Excluir cliente
-                </h2>
+              <article id="situacao-cliente" className="scroll-mt-6 border border-amber-500/30 bg-amber-500/[0.04] p-6">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">Administração</p>
+                <h2 className="mt-2 font-serif text-2xl text-white">{isInactive ? "Reativar cliente" : "Marcar como inativo"}</h2>
                 <p className="mt-3 text-sm leading-6 text-zinc-400">
-                  Esta ação exclui definitivamente o cadastro do cliente.
-                  Leads, visitas e propostas permanecem no CRM sem vínculo
-                  com este cliente. Os eventos da linha do tempo comercial,
-                  que pertencem ao cadastro do cliente, serão excluídos junto
-                  com ele.
+                  {isInactive ? "Ao reativar, o cliente volta à lista de clientes ativos." : "O cliente sai da lista ativa e fica disponível em Clientes inativos, onde pode ser reativado."}
+                  {" "}O cadastro, os contatos, as visitas, as propostas e toda a linha do tempo permanecem vinculados e preservados.
                 </p>
-                {linkedHistoryCount > 0 ? (
-                  <div className="mt-4 border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-                    <p className="text-xs font-semibold text-amber-300">
-                      Atenção: este cliente possui {linkedHistoryCount} registro
-                      {linkedHistoryCount === 1 ? "" : "s"} vinculado
-                      {linkedHistoryCount === 1 ? "" : "s"} entre leads, visitas,
-                      propostas e eventos comerciais.
-                    </p>
-                  </div>
-                ) : null}
-                <form
-                  action={deleteClient}
-                  className="mt-5 space-y-4"
-                >
-                  <label className="block">
-                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-                      Digite EXCLUIR para confirmar
-                    </span>
-                    <input
-                      name="deleteConfirmation"
-                      required
-                      autoComplete="off"
-                      placeholder="EXCLUIR"
-                      className="min-h-12 w-full border border-red-500/30 bg-[#111] px-4 text-sm text-white outline-none placeholder:text-zinc-700 focus:border-red-500"
-                    />
+                <p className="mt-3 text-xs text-zinc-400">{linkedHistoryCount} registro(s) vinculado(s) preservado(s).</p>
+                <form action={changeClientActivity} className="mt-5 space-y-4">
+                  <label className="flex items-start gap-3 text-sm text-zinc-300">
+                    <input type="checkbox" name="confirmActivity" value="sim" required className="mt-1 h-5 w-5 accent-amber-500" />
+                    Confirmo que desejo {isInactive ? "reativar este cliente" : "marcar este cliente como inativo"}, mantendo seu histórico.
                   </label>
-                  <button
-                    type="submit"
-                    className="inline-flex min-h-11 items-center justify-center border border-red-500/50 bg-red-500/10 px-5 text-[9px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500 hover:text-white"
-                  >
-                    Excluir cliente definitivamente
+                  <button type="submit" className="inline-flex min-h-11 items-center justify-center border border-amber-500/50 bg-amber-500/10 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300 hover:bg-amber-500 hover:text-black">
+                    {isInactive ? "Reativar cliente" : "Confirmar inativação"}
                   </button>
                 </form>
               </article>
