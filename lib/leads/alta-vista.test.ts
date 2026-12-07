@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { PrismaClient } from "../../generated/prisma/client";
-import { metaConfig, parseMetaLead, saveMetaLead } from "./meta";
+import { metaConfig, metaEvents, parseMetaLead, saveMetaLead } from "./meta";
 import { parseGoogleAdsLead, saveGoogleAdsLead } from "./google-ads";
 import { getLeadFormSummary } from "./form-summary";
 
@@ -18,6 +18,21 @@ test("Alta Vista form is opt-in and preserves every existing Meta mapping", () =
   assert.equal(config.forms["1001"].propertyCode, "BBA109");
   for (const id of ["456", "999", "1000", "invalid", ""]) {
     assert.deepEqual(metaConfig({ ...env, META_ALTA_VISTA_FORM_ID: id })!.forms, original.forms);
+  }
+});
+
+test("updated Alta Vista form accepts new and in-flight old leads without replacing other mappings", () => {
+  const originalEnv = { ...env, META_ALTA_VISTA_FORM_ID: "1001" };
+  const original = metaConfig(originalEnv)!;
+  const config = metaConfig({ ...originalEnv, META_ALTA_VISTA_UPDATED_FORM_ID: "1002" })!;
+  for (const id of Object.keys(original.forms)) assert.deepEqual(config.forms[id], original.forms[id]);
+  assert.deepEqual(config.forms["1002"], original.forms["1001"]);
+  const events = metaEvents({ object: "page", entry: [{ id: "123", changes: ["1001", "1002", "1003"].map((formId, index) => ({
+    field: "leadgen", value: { form_id: formId, page_id: "123", leadgen_id: String(700 + index) },
+  })) }] }, config);
+  assert.deepEqual(events.map(event => event.formId), ["1001", "1002"]);
+  for (const id of ["456", "999", "1000", "1001", "invalid", ""]) {
+    assert.deepEqual(metaConfig({ ...originalEnv, META_ALTA_VISTA_UPDATED_FORM_ID: id })!.forms, original.forms);
   }
 });
 

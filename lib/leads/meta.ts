@@ -33,9 +33,11 @@ export function metaConfig(env: Record<string, string | undefined>): MetaConfig 
         forms[belleMontId] = { label: BELLE_MONT_INTEREST, propertyCode: "GERAL", interestTitle: BELLE_MONT_INTEREST };
       }
     }
-    const altaVistaId = metaId(env.META_ALTA_VISTA_FORM_ID?.trim());
-    if (altaVistaId && !forms[altaVistaId]) {
-      forms[altaVistaId] = { label: "Alta Vista — Urbanova — BBA109", propertyCode: "BBA109" };
+    for (const key of ["META_ALTA_VISTA_FORM_ID", "META_ALTA_VISTA_UPDATED_FORM_ID"]) {
+      const altaVistaId = metaId(env[key]?.trim());
+      if (altaVistaId && !forms[altaVistaId]) {
+        forms[altaVistaId] = { label: "Alta Vista — Urbanova — BBA109", propertyCode: "BBA109" };
+      }
     }
     return { pageId, token, secret, verifyToken, forms };
   } catch { return null; }
