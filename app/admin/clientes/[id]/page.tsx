@@ -4,7 +4,6 @@ import { openClientProposal } from "./open-proposal";
 import DeleteTimelineEventButton from "./DeleteTimelineEventButton";
 import AttendanceForm from "./AttendanceForm";
 import LeadFormSummary from "../LeadFormSummary";
-import AttendClientButton from "../AttendClientButton";
 import { attendanceHeading } from "../../../../lib/clients/attendance";
 import {
   notFound,
@@ -924,7 +923,10 @@ export default async function ClientePage({
                 }
               </p>
             </div>
-            <AttendClientButton name={client.name} phone={client.phone} />
+            {access.isAdmin && <a
+              href="#excluir-cliente"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"
+            >Excluir cliente</a>}
           </div>
         </header>
         {erro === "proposta" && <p role="alert" className="mt-5 border border-red-500/30 p-4 text-sm text-red-300">
@@ -1214,7 +1216,7 @@ export default async function ClientePage({
               )}
             </article>
             {access.isAdmin ? (
-              <article className="border border-red-500/30 bg-red-500/[0.04] p-6">
+              <article id="excluir-cliente" className="scroll-mt-6 border border-red-500/30 bg-red-500/[0.04] p-6">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-red-300">
                   Administração
                 </p>

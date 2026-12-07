@@ -422,13 +422,16 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                         </div>
 
                         <div className="flex flex-wrap gap-3">
-                          <AttendClientButton name={client.name} phone={client.phone} />
                           <Link
                             href={`/admin/clientes/${client.id}`}
                             className="inline-flex min-h-11 shrink-0 items-center justify-center border border-amber-500 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400 transition hover:bg-amber-500 hover:text-black"
                           >
                             Abrir ficha
                           </Link>
+                          {access.isAdmin && <Link
+                            href={`/admin/clientes/${client.id}#excluir-cliente`}
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"
+                          >Excluir cliente</Link>}
                         </div>
                       </div>
 
@@ -800,7 +803,9 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           </h2>
 
                           <p className="mt-3 text-sm text-zinc-400">{formatPhone(lead.phone)}</p>
-                          <div className="mt-3"><AttendClientButton name={lead.name} phone={lead.phone} /></div>
+                          {lead.status === "NOVO" && !lead.contactedAt && (
+                            <div className="mt-3"><AttendClientButton name={lead.name} phone={lead.phone} /></div>
+                          )}
                         </div>
 
                         <div className="text-sm leading-7 text-zinc-400">
