@@ -95,11 +95,13 @@ function getSourceLabel(
   );
 }
 
-export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]; contatos?: string}> }) {
+export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]; contatos?: string; clientes?: string}> }) {
   const params = await searchParams;
   const query = (Array.isArray(params.q) ? params.q[0] : params.q ?? "").trim().slice(0,180);
   const history = params.contatos === "historico";
-  const contactTabUrl = (showHistory: boolean) => `/admin/clientes?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(showHistory ? { contatos: "historico" } : {}) })}#contatos`;
+  const inactive = params.clientes === "inativos";
+  const clientTabUrl = (showInactive: boolean) => `/admin/clientes?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(history ? { contatos: "historico" } : {}), ...(showInactive ? { clientes: "inativos" } : {}) })}#carteira`;
+  const contactTabUrl = (showHistory: boolean) => `/admin/clientes?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(showHistory ? { contatos: "historico" } : {}), ...(inactive ? { clientes: "inativos" } : {}) })}#contatos`;
   const access =
     await getAccessContext();
 
@@ -147,7 +149,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
     }),
 
     prisma.client.findMany({
-      where: { ...clientWhere, ...(matchingClients ? { id: { in: matchingClients.map(item => item.id) } } : {}) },
+      where: { ...clientWhere, status: inactive ? "INATIVO" : { not: "INATIVO" }, ...(matchingClients ? { id: { in: matchingClients.map(item => item.id) } } : {}) },
 
       orderBy: {
         updatedAt: "desc",
@@ -306,11 +308,12 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
 
         <form role="search" action="/admin/clientes" method="get" className="mt-8 border border-amber-500/20 bg-[#0b0b0b] p-5">
           {history && <input type="hidden" name="contatos" value="historico" />}
+          {inactive && <input type="hidden" name="clientes" value="inativos" />}
           <label htmlFor="contact-search" className="block text-sm font-semibold text-amber-400">Buscar cliente ou lead por nome ou telefone</label>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
             <input id="contact-search" key={query} type="search" name="q" defaultValue={query} maxLength={180} placeholder="Ex.: Lara ou (12) 99999-1234" className="min-h-12 min-w-0 flex-1 rounded border border-white/20 bg-[#111] px-4 text-sm text-white outline-none focus:border-amber-500" />
             <button type="submit" className="min-h-12 rounded bg-amber-500 px-6 text-sm font-bold text-black hover:bg-amber-400">Buscar</button>
-            {query && <Link href="/admin/clientes" className="inline-flex min-h-12 items-center justify-center px-3 text-sm text-zinc-300 underline">Limpar busca</Link>}
+            {query && <Link href={inactive ? "/admin/clientes?clientes=inativos" : "/admin/clientes"} className="inline-flex min-h-12 items-center justify-center px-3 text-sm text-zinc-300 underline">Limpar busca</Link>}
           </div>
           {query && <p className="mt-3 text-xs text-zinc-400">{clientRecords.length} cliente(s) e {leads.length} contato(s) {history ? "no histórico" : "pendente(s)"} para “{query}”. Até 250 resultados por lista. Os indicadores mostram os totais da carteira. Cliques anônimos no WhatsApp não possuem nome ou telefone para esta busca.</p>}
         </form>
@@ -340,7 +343,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           )}
         </section>
 
-        <section className="mt-10">
+        <section id="carteira" className="mt-10 scroll-mt-6">
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400">
@@ -348,7 +351,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
               </p>
 
               <h2 className="mt-2 font-serif text-3xl">
-                Clientes cadastrados
+                {inactive ? "Clientes inativos" : "Clientes ativos"}
               </h2>
             </div>
 
@@ -362,10 +365,15 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
             </p>
           </div>
 
+          <nav aria-label="Situação dos clientes" className="mb-5 flex flex-wrap gap-3">
+            <Link href={clientTabUrl(false)} aria-current={!inactive ? "page" : undefined} className={`min-h-11 border px-4 py-3 text-sm ${!inactive ? "border-amber-500 text-amber-400" : "border-white/20 text-zinc-300"}`}>Clientes ativos</Link>
+            <Link href={clientTabUrl(true)} aria-current={inactive ? "page" : undefined} className={`min-h-11 border px-4 py-3 text-sm ${inactive ? "border-amber-500 text-amber-400" : "border-white/20 text-zinc-300"}`}>Clientes inativos</Link>
+          </nav>
+          {inactive && <p className="mb-5 text-sm text-zinc-400">Cadastros e históricos preservados. Abra a ficha para consultar ou reativar o cliente.</p>}
           {clientRecords.length ===
           0 ? (
             <div className="border border-white/10 bg-[#0a0a0a] p-10 text-center text-zinc-400">
-              {query ? "Nenhum cliente encontrado para esta busca." : "Nenhum cliente cadastrado até o momento. Clique em Novo cliente para cadastrar seu primeiro contato."}
+              {query ? "Nenhum cliente encontrado para esta busca." : inactive ? "Nenhum cliente inativo." : "Nenhum cliente ativo. Consulte Clientes inativos ou clique em Novo cliente."}
             </div>
           ) : (
             <div className="grid gap-4 xl:grid-cols-2">
@@ -429,9 +437,9 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                             Abrir ficha
                           </Link>
                           {access.isAdmin && <Link
-                            href={`/admin/clientes/${client.id}#excluir-cliente`}
+                            href={`/admin/clientes/${client.id}#situacao-cliente`}
                             className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"
-                          >Excluir cliente</Link>}
+                          >{inactive ? "Reativar cliente" : "Marcar como inativo"}</Link>}
                         </div>
                       </div>
 
