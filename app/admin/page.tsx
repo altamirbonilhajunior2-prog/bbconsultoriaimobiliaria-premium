@@ -50,16 +50,10 @@ const managementLinks = [
     href: "/admin/localizacoes-mapa",
   },
   {
-    title: "Condomínios",
+    title: "Condomínios/Edifícios",
     description:
-      "Gerenciar condomínios residenciais cadastrados.",
+      "Gerenciar condomínios e edifícios cadastrados.",
     href: "/admin/condominios",
-  },
-  {
-    title: "Edifícios",
-    description:
-      "Gerenciar edifícios e empreendimentos verticais.",
-    href: "/admin/edificios",
   },
   {
     title: "CLIENTES/LEADS",
