@@ -90,7 +90,7 @@ function getSourceLabel(
   );
 }
 
-export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]; contatos?: string; clientes?: string; salvo?: string; resultado?: string}> }) {
+export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]; contatos?: string; clientes?: string; salvo?: string; resultado?: string; excluido?: string}> }) {
   const params = await searchParams;
   const query = (Array.isArray(params.q) ? params.q[0] : params.q ?? "").trim().slice(0,180);
   const history = params.contatos === "historico";
@@ -279,6 +279,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           {query && <p className="mt-3 text-xs text-zinc-400">{clientRecords.length} cliente(s) e {leads.length} contato(s) {history ? "no histórico" : "pendente(s)"} para “{query}”. Até 250 resultados por lista. Os indicadores mostram os totais da carteira.</p>}
         </form>
 
+        {params.excluido === "1" && <p role="status" className="my-6 border border-emerald-500/40 p-4 text-sm text-emerald-300">Cliente e registros vinculados excluídos definitivamente.</p>}
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {indicators.map(
             (indicator) => (
@@ -398,10 +399,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           >
                             Abrir ficha
                           </Link>
-                          {access.isAdmin && <Link
-                            href={`/admin/clientes/${client.id}#situacao-cliente`}
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"
-                          >{inactive ? "Reativar cliente" : "Excluir cliente"}</Link>}
+
                         </div>
                       </div>
 
