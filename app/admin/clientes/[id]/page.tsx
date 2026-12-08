@@ -836,7 +836,7 @@ export default async function ClientePage({
             {access.isAdmin && <a
               href="#situacao-cliente"
               className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"
-            >{isInactive ? "Reativar cliente" : "Marcar como inativo"}</a>}
+            >{isInactive ? "Reativar cliente" : "Excluir cliente"}</a>}
           </div>
         </header>
         {erro === "proposta" && <p role="alert" className="mt-5 border border-red-500/30 p-4 text-sm text-red-300">
@@ -1128,20 +1128,22 @@ export default async function ClientePage({
             {access.isAdmin ? (
               <article id="situacao-cliente" className="scroll-mt-6 border border-amber-500/30 bg-amber-500/[0.04] p-6">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">Administração</p>
-                <h2 className="mt-2 font-serif text-2xl text-white">{isInactive ? "Reativar cliente" : "Marcar como inativo"}</h2>
+                <h2 className="mt-2 font-serif text-2xl text-white">{isInactive ? "Reativar cliente" : "Excluir cliente"}</h2>
+                <p className="mt-3 text-sm font-semibold text-white">{isInactive ? "Deseja reativar" : "Deseja excluir"} {client.name}?</p>
                 <p className="mt-3 text-sm leading-6 text-zinc-400">
-                  {isInactive ? "Ao reativar, o cliente volta à lista de clientes ativos." : "O cliente sai da lista ativa e fica disponível em Clientes inativos, onde pode ser reativado."}
+                  {isInactive ? "Ao reativar, o cliente volta à lista de clientes ativos." : "Ao confirmar a exclusão, o cliente sai da lista ativa e fica em Clientes inativos. Você poderá restaurá-lo pelo botão Reativar cliente."}
                   {" "}O cadastro, os contatos, as visitas, as propostas e toda a linha do tempo permanecem vinculados e preservados.
                 </p>
                 <p className="mt-3 text-xs text-zinc-400">{linkedHistoryCount} registro(s) vinculado(s) preservado(s).</p>
                 <form action={changeClientActivity} className="mt-5 space-y-4">
                   <label className="flex items-start gap-3 text-sm text-zinc-300">
                     <input type="checkbox" name="confirmActivity" value="sim" required className="mt-1 h-5 w-5 accent-amber-500" />
-                    Confirmo que desejo {isInactive ? "reativar este cliente" : "marcar este cliente como inativo"}, mantendo seu histórico.
+                    Confirmo que desejo {isInactive ? "reativar este cliente" : "excluir este cliente da lista ativa e movê-lo para Inativos"}, mantendo seu cadastro e histórico.
                   </label>
                   <button type="submit" className="inline-flex min-h-11 items-center justify-center border border-amber-500/50 bg-amber-500/10 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300 hover:bg-amber-500 hover:text-black">
-                    {isInactive ? "Reativar cliente" : "Confirmar inativação"}
+                    {isInactive ? "Reativar cliente" : "Confirmar exclusão"}
                   </button>
+                  <Link href="/admin/clientes" className="ml-4 inline-flex min-h-11 items-center text-sm text-zinc-300 underline">Cancelar</Link>
                 </form>
               </article>
             ) : null}

@@ -401,7 +401,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           {access.isAdmin && <Link
                             href={`/admin/clientes/${client.id}#situacao-cliente`}
                             className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"
-                          >{inactive ? "Reativar cliente" : "Marcar como inativo"}</Link>}
+                          >{inactive ? "Reativar cliente" : "Excluir cliente"}</Link>}
                         </div>
                       </div>
 
