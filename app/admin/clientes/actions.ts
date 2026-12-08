@@ -50,7 +50,7 @@ export async function updatePortalLeadAction(_previous: { error: string }, formD
   revalidatePath("/admin/clientes");
   if (saved.clientId) revalidatePath(`/admin/clientes/${saved.clientId}`);
   const params = new URLSearchParams({ salvo: String(input.leadId), resultado: saved.changed ? "salvo" : "sem-alteracoes" });
-  if (input.status !== "NOVO") params.set("contatos", "historico");
+  params.set("contatos", "historico");
   redirect(`/admin/clientes?${params}#lead-${input.leadId}`);
 }
 
