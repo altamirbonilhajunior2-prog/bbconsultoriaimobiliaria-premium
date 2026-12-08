@@ -5,6 +5,7 @@ import { openClientProposal } from "./open-proposal";
 import DeleteTimelineEventButton from "./DeleteTimelineEventButton";
 import AttendanceForm from "./AttendanceForm";
 import LeadFormSummary from "../LeadFormSummary";
+import AttendClientButton from "../AttendClientButton";
 import { attendanceHeading } from "../../../../lib/clients/attendance";
 import {
   notFound,
@@ -831,6 +832,7 @@ export default async function ClientePage({
                 }
               </p>
             </div>
+            <AttendClientButton name={client.name} phone={client.phone} contacted />
             {access.isAdmin && <a
               href="#situacao-cliente"
               className="inline-flex min-h-11 shrink-0 items-center justify-center border border-red-500/40 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10"

@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { clientWhatsAppUrl } from "./whatsapp";
 
+test("contatos já atendidos abrem conversa sem repetir saudação nem enviar mensagem", () => {
+  const url = new URL(clientWhatsAppUrl("Maria", "+55 (12) 99999-1234", true)!);
+  assert.equal(url.href, "https://wa.me/5512999991234");
+  assert.equal(url.search, "");
+  assert.equal(clientWhatsAppUrl("Maria", "123", true), null);
+});
+
 test("WhatsApp greeting preserves the client's name and handles formatted phone numbers", () => {
   for (const phone of ["(12) 99999-1234", "+55 (12) 99999-1234", "5512999991234"]) {
     const url = new URL(clientWhatsAppUrl("Maria & José", phone)!);
