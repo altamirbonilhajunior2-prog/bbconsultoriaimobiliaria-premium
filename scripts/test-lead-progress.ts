@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 import { saveLeadProgress } from "../lib/clients/lead-progress";
+import { pendingLeadWhere } from "../lib/clients/contact-lead";
 
 if (process.env.CONTACT_TEST_ROLLBACK !== "1" || !process.env.DATABASE_URL || !process.env.DATABASE_URL.includes(process.env.CONTACT_TEST_HOST ?? "ISOLATED_HOST_REQUIRED")) throw new Error("Configure the isolated test database and rollback guard.");
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -19,12 +20,14 @@ async function main() {
       } });
       const originalEvent = await tx.commercialEvent.create({ data: { clientId: client.id, leadId: lead.id, type: "NOVO_CONTATO", description: "Histórico original" } });
       const access = { isAdmin: false, agentId: agent.id };
-      const input = { leadId: lead.id, status: "CONTATADO" as const, notes: "Respostas originais\nRetorno registrado", version: lead.updatedAt.toISOString() };
+      const input = { leadId: lead.id, status: "NOVO" as const, notes: lead.notes, version: lead.updatedAt.toISOString() };
       const at = new Date();
       await saveLeadProgress(tx, input, access, at);
       const saved = await tx.portalLead.findUniqueOrThrow({ where: { id: lead.id } });
       assert.deepEqual(saved, { ...lead, status: "CONTATADO", notes: input.notes, contactedAt: at, updatedAt: saved.updatedAt });
       assert.equal(await tx.commercialEvent.count({ where: { leadId: lead.id } }), 2);
+      assert.equal(await tx.portalLead.count({ where: { id: lead.id, ...pendingLeadWhere } }), 0, "Saved attendance leaves new leads");
+      assert.equal(await tx.commercialEvent.count({ where: { leadId: lead.id, type: "CONTATO_REALIZADO" } }), 1);
       await saveLeadProgress(tx, input, access);
       assert.equal(await tx.commercialEvent.count({ where: { leadId: lead.id } }), 2, "Repeated save must not duplicate events");
       await assert.rejects(saveLeadProgress(tx, { ...input, notes: "Stale overwrite" }, access), /outra tela/);

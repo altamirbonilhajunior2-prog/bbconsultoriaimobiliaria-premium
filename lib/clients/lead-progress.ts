@@ -29,12 +29,14 @@ export async function saveLeadProgress(tx: Prisma.TransactionClient, input: Retu
   if (!lead || (!access.isAdmin && lead.client && lead.client.agentId !== access.agentId)) {
     throw new LeadProgressError("Contato não encontrado ou sem permissão para salvar o atendimento.");
   }
-  const changed = lead.status !== input.status || lead.notes !== input.notes;
+  // Saving an attendance is itself the first contact; retain every other selected stage.
+  const status = input.status === "NOVO" ? "CONTATADO" : input.status;
+  const changed = lead.status !== status || lead.notes !== input.notes;
   if (!changed) return { clientId: lead.clientId, changed: false };
   if (lead.updatedAt.toISOString() !== input.version) throw new LeadProgressError("Este contato foi atualizado em outra tela. Copie suas observações e recarregue a página antes de salvar.");
   await tx.portalLead.update({ where: { id: lead.id }, data: {
-    status: input.status, notes: input.notes,
-    contactedAt: input.status !== "NOVO" ? lead.contactedAt ?? now : lead.contactedAt,
+    status, notes: input.notes,
+    contactedAt: lead.contactedAt ?? now,
   } });
   if (lead.clientId) {
     const types: Record<LeadProgressStatus, CommercialEventType> = {
@@ -44,8 +46,8 @@ export async function saveLeadProgress(tx: Prisma.TransactionClient, input: Retu
     };
     await tx.commercialEvent.create({ data: {
       clientId: lead.clientId, leadId: lead.id, agentId: access.agentId,
-      type: types[input.status], eventAt: now,
-      description: `Atendimento salvo. Etapa: ${leadStatusLabels[input.status]}.${input.notes ? `\n\n${input.notes}` : "\n\nObservações removidas neste atendimento; registros anteriores preservados."}`,
+      type: types[status], eventAt: now,
+      description: `Atendimento salvo. Etapa: ${leadStatusLabels[status]}.${input.notes ? `\n\n${input.notes}` : "\n\nObservações removidas neste atendimento; registros anteriores preservados."}`,
       ...(lead.propertyId ? { properties: { create: { propertyId: lead.propertyId } } } : {}),
     } });
   }
