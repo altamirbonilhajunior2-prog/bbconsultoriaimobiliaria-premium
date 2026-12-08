@@ -8,6 +8,7 @@ import {
 } from "../../../lib/admin/access";
 import { prisma } from "../../../lib/prisma";
 import { contactLead, ContactLeadError } from "../../../lib/clients/contact-lead";
+import { parseLeadProgress, saveLeadProgress, LeadProgressError, type LeadProgressStatus } from "../../../lib/clients/lead-progress";
 
 export async function contactPortalLeadAction(leadId: number): Promise<{ error?: string }> {
   const access = await getAccessContext();
@@ -23,22 +24,8 @@ export async function contactPortalLeadAction(leadId: number): Promise<{ error?:
   return {};
 }
 
-const allowedStatuses = [
-  "NOVO",
-  "CONTATADO",
-  "QUALIFICADO",
-  "VISITA_AGENDADA",
-  "PROPOSTA",
-  "EM_NEGOCIACAO",
-  "CONVERTIDO",
-  "ENCERRADO",
-] as const;
-
-type AllowedStatus =
-  (typeof allowedStatuses)[number];
-
 function statusRepresentsQualification(
-  status: AllowedStatus,
+  status: LeadProgressStatus,
 ) {
   return [
     "QUALIFICADO",
@@ -49,230 +36,22 @@ function statusRepresentsQualification(
   ].includes(status);
 }
 
-export async function updatePortalLeadAction(
-  formData: FormData,
-) {
-  const access =
-    await getAccessContext();
-
-  const leadId = Number.parseInt(
-    String(
-      formData.get("leadId") ??
-        "",
-    ),
-    10,
-  );
-
-  const status = String(
-    formData.get("status") ?? "",
-  ) as AllowedStatus;
-
-  const notes = String(
-    formData.get("notes") ?? "",
-  )
-    .trim()
-    .slice(0, 5000);
-
-  if (
-    !Number.isInteger(leadId) ||
-    leadId <= 0 ||
-    !allowedStatuses.includes(status)
-  ) {
-    redirect("/admin/clientes");
+export async function updatePortalLeadAction(_previous: { error: string }, formData: FormData): Promise<{ error: string }> {
+  const access = await getAccessContext();
+  let input: ReturnType<typeof parseLeadProgress>;
+  let saved;
+  try {
+    input = parseLeadProgress(formData);
+    saved = await prisma.$transaction(tx => saveLeadProgress(tx, input, access));
+  } catch (error) {
+    return { error: error instanceof LeadProgressError ? error.message : "Não foi possível salvar o atendimento. Seus dados continuam na tela; tente novamente." };
   }
-
-  const existingLead =
-    await prisma.portalLead.findUnique({
-      where: {
-        id: leadId,
-      },
-
-      select: {
-        id: true,
-        agentId: true,
-        clientId: true,
-        propertyId: true,
-        propertyCode: true,
-        propertyTitle: true,
-        status: true,
-        notes: true,
-        createdAt: true,
-        contactedAt: true,
-
-        client: {
-          select: {
-            agentId: true,
-          },
-        },
-      },
-    });
-
-  if (!existingLead) {
-    redirect("/admin/clientes");
-  }
-
-  if (
-    !access.isAdmin &&
-    existingLead.agentId !==
-      access.agentId
-  ) {
-    throw new Error(
-      "Voc? n?o tem permiss?o para alterar este lead.",
-    );
-  }
-
-  const contactedAt =
-    status !== "NOVO" &&
-    !existingLead.contactedAt
-      ? new Date()
-      : existingLead.contactedAt;
-
-  await prisma.$transaction(
-    async (tx) => {
-      if (
-        existingLead.clientId &&
-        existingLead.client?.agentId === null &&
-        existingLead.agentId
-      ) {
-        await tx.client.update({
-          where: {
-            id:
-              existingLead.clientId,
-          },
-
-          data: {
-            agentId:
-              existingLead.agentId,
-          },
-        });
-      }
-
-      await tx.portalLead.update({
-        where: {
-          id: leadId,
-        },
-
-        data: {
-          status,
-
-          notes:
-            notes ||
-            null,
-
-          contactedAt,
-        },
-      });
-
-      if (
-        !existingLead.clientId ||
-        existingLead.status === status
-      ) {
-        return;
-      }
-
-      let eventType:
-        | "CONTATO_REALIZADO"
-        | "CLIENTE_QUALIFICADO"
-        | "NEGOCIO_CONCLUIDO"
-        | "PERDIDO_ENCERRADO"
-        | null = null;
-
-      if (status === "CONTATADO") {
-        eventType =
-          "CONTATO_REALIZADO";
-      }
-
-      if (status === "QUALIFICADO") {
-        eventType =
-          "CLIENTE_QUALIFICADO";
-      }
-
-      if (status === "CONVERTIDO") {
-        eventType =
-          "NEGOCIO_CONCLUIDO";
-      }
-
-      if (status === "ENCERRADO") {
-        eventType =
-          "PERDIDO_ENCERRADO";
-      }
-
-      if (!eventType) {
-        return;
-      }
-
-      const existingEvent =
-        await tx.commercialEvent.findFirst({
-          where: {
-            clientId:
-              existingLead.clientId,
-
-            leadId:
-              existingLead.id,
-
-            type:
-              eventType,
-          },
-
-          select: {
-            id: true,
-          },
-        });
-
-      if (existingEvent) {
-        return;
-      }
-
-      await tx.commercialEvent.create({
-        data: {
-          clientId:
-            existingLead.clientId,
-
-          agentId:
-            access.agentId,
-
-          leadId:
-            existingLead.id,
-
-          type:
-            eventType,
-
-          description:
-            notes ||
-            null,
-
-          eventAt:
-            eventType ===
-              "CONTATO_REALIZADO" &&
-            contactedAt
-              ? contactedAt
-              : new Date(),
-
-          ...(existingLead.propertyId
-            ? {
-                properties: {
-                  create: {
-                    propertyId:
-                      existingLead.propertyId,
-                  },
-                },
-              }
-            : {}),
-        },
-      });
-    },
-  );
-
   revalidatePath("/admin");
   revalidatePath("/admin/clientes");
-
-  if (existingLead.clientId) {
-    revalidatePath(
-      `/admin/clientes/${existingLead.clientId}`,
-    );
-  }
-
-  redirect("/admin/clientes");
+  if (saved.clientId) revalidatePath(`/admin/clientes/${saved.clientId}`);
+  const params = new URLSearchParams({ salvo: String(input.leadId), resultado: saved.changed ? "salvo" : "sem-alteracoes" });
+  if (input.status !== "NOVO") params.set("contatos", "historico");
+  redirect(`/admin/clientes?${params}#lead-${input.leadId}`);
 }
 
 export async function convertPortalLeadToClientAction(

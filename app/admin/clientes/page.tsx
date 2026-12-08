@@ -8,6 +8,7 @@ import { META_LEADS_SOURCE_PREFIX } from "../../../lib/leads/meta";
 
 import ContactLeadButton from "./ContactLeadButton";
 import AttendClientButton from "./AttendClientButton";
+import LeadProgressForm from "./LeadProgressForm";
 import LeadFormSummary from "./LeadFormSummary";
 import { pendingLeadWhere } from "../../../lib/clients/contact-lead";
 import DeleteLeadButton from "./DeleteLeadButton";
@@ -15,7 +16,6 @@ import DeleteLeadButton from "./DeleteLeadButton";
 import {
   contactPortalLeadAction,
   deletePortalLeadAction,
-  updatePortalLeadAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -37,9 +37,6 @@ const clientStatusLabels = {
   CONVERTIDO: "Convertido",
 } as const;
 
-const statusOptions = Object.entries(
-  statusLabels,
-);
 
 function formatPhone(phone: string) {
   const digits =
@@ -93,7 +90,7 @@ function getSourceLabel(
   );
 }
 
-export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]; contatos?: string; clientes?: string}> }) {
+export default async function ClientesPage({ searchParams }: { searchParams: Promise<{q?: string | string[]; contatos?: string; clientes?: string; salvo?: string; resultado?: string}> }) {
   const params = await searchParams;
   const query = (Array.isArray(params.q) ? params.q[0] : params.q ?? "").trim().slice(0,180);
   const history = params.contatos === "historico";
@@ -394,6 +391,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                         </div>
 
                         <div className="flex flex-wrap gap-3">
+                          <AttendClientButton name={client.name} phone={client.phone} contacted />
                           <Link
                             href={`/admin/clientes/${client.id}`}
                             className="inline-flex min-h-11 shrink-0 items-center justify-center border border-amber-500 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400 transition hover:bg-amber-500 hover:text-black"
@@ -507,6 +505,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                   return (
                     <article
                       key={lead.id}
+                      id={`lead-${lead.id}`}
                       className="border border-white/10 bg-[#0a0a0a] p-6 lg:p-7"
                     >
                       <div className="grid gap-7 xl:grid-cols-[1.1fr_1fr_1.35fr]">
@@ -541,9 +540,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           </h2>
 
                           <p className="mt-3 text-sm text-zinc-400">{formatPhone(lead.phone)}</p>
-                          {lead.status === "NOVO" && !lead.contactedAt && (
-                            <div className="mt-3"><AttendClientButton name={lead.name} phone={lead.phone} /></div>
-                          )}
+                          <div className="mt-3"><AttendClientButton name={lead.name} phone={lead.phone} contacted={lead.status !== "NOVO" || !!lead.contactedAt} /></div>
                         </div>
 
                         <div className="text-sm leading-7 text-zinc-400">
@@ -593,84 +590,10 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
 
                         <div>
                           <LeadFormSummary sourcePage={lead.sourcePage} notes={lead.notes} propertyTitle={lead.propertyTitle} createdAt={lead.createdAt} />
-                          <form
-                            action={
-                              updatePortalLeadAction
-                            }
-                          >
-                            <input
-                              type="hidden"
-                              name="leadId"
-                              value={
-                                lead.id
-                              }
-                            />
-
-                            <div className="grid gap-4 sm:grid-cols-[190px_1fr]">
-                              <label>
-                                <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-                                  Etapa
-                                  comercial
-                                </span>
-
-                                <select
-                                  name="status"
-                                  defaultValue={
-                                    lead.status
-                                  }
-                                  className="min-h-12 w-full border border-white/15 bg-[#111] px-3 text-sm text-white outline-none focus:border-amber-500"
-                                >
-                                  {statusOptions.map(
-                                    ([
-                                      value,
-                                      label,
-                                    ]) => (
-                                      <option
-                                        key={
-                                          value
-                                        }
-                                        value={
-                                          value
-                                        }
-                                      >
-                                        {
-                                          label
-                                        }
-                                      </option>
-                                    ),
-                                  )}
-                                </select>
-                              </label>
-
-                              <label>
-                                <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-                                  Observações
-                                </span>
-
-                                <textarea
-                                  name="notes"
-                                  defaultValue={
-                                    lead.notes ??
-                                    ""
-                                  }
-                                  maxLength={
-                                    5000
-                                  }
-                                  rows={3}
-                                  className="w-full resize-y border border-white/15 bg-[#111] px-3 py-3 text-sm leading-6 text-white outline-none focus:border-amber-500"
-                                  placeholder="Registre o andamento do atendimento."
-                                />
-                              </label>
-                            </div>
-
-                            <button
-                              type="submit"
-                              className="mt-4 inline-flex min-h-11 items-center justify-center border border-amber-500 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400 transition hover:bg-amber-500 hover:text-black"
-                            >
-                              Salvar
-                              andamento
-                            </button>
-                          </form>
+                          {params.salvo === String(lead.id) && <p role="status" className="mb-4 border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+                            {params.resultado === "sem-alteracoes" ? "Nenhuma alteração pendente. Este atendimento já está salvo." : "Atendimento salvo com sucesso."}
+                          </p>}
+                          <LeadProgressForm leadId={lead.id} initialStatus={lead.status} initialNotes={lead.notes} version={lead.updatedAt.toISOString()} />
 
                           <div className="mt-4 flex flex-wrap gap-3 border-t border-white/10 pt-4">
                             {(lead.status === "NOVO" || !lead.clientId) && <ContactLeadButton onContact={contactAction} />}
