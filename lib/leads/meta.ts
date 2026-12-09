@@ -39,6 +39,16 @@ export function metaConfig(env: Record<string, string | undefined>): MetaConfig 
         forms[altaVistaId] = { label: "Alta Vista — Urbanova — BBA109", propertyCode: "BBA109" };
       }
     }
+    // New qualification forms coexist with the originals for in-flight leads.
+    const qualifiedForms: [string, MetaForm][] = [
+      ["META_PORTAL_QUALIFIED_FORM_ID", { label: "Portal — perfil, finalidade e prazo", propertyCode: "GERAL" }],
+      ["META_PATIO_QUALIFIED_FORM_ID", { label: "Pátio São José — BBA002", propertyCode: "BBA002" }],
+      ["META_ALTA_VISTA_QUALIFIED_FORM_ID", { label: "Alta Vista — Urbanova — BBA109", propertyCode: "BBA109" }],
+    ];
+    for (const [key, form] of qualifiedForms) {
+      const id = metaId(env[key]?.trim());
+      if (id && !forms[id]) forms[id] = form;
+    }
     return { pageId, token, secret, verifyToken, forms };
   } catch { return null; }
 }
