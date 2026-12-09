@@ -25,14 +25,15 @@ test("Belle Mont is opt-in and never replaces the existing Meta form mappings", 
   assert.equal(metaEvents(event, configured).length, 1);
 });
 
-test("qualified Belle Mont form keeps old delivery and shows both answers in the CRM summary", () => {
+for (const formKey of ["META_BELLE_MONT_QUALIFIED_FORM_ID", "META_BELLE_MONT_DUPLEX_FORM_ID"]) {
+test(`${formKey} keeps old delivery and shows both answers in the CRM summary`, () => {
   const original = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999"})!;
-  const config = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", META_BELLE_MONT_QUALIFIED_FORM_ID: "1000"})!;
+  const config = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", [formKey]: "1000"})!;
   assert.deepEqual(config.forms["456"], original.forms["456"]);
   assert.deepEqual(config.forms["999"], original.forms["999"]);
   assert.equal(config.forms["1000"].interestTitle, BELLE_MONT_INTEREST);
-  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", META_BELLE_MONT_QUALIFIED_FORM_ID: "456"})!.forms, original.forms);
-  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", META_BELLE_MONT_QUALIFIED_FORM_ID: "invalid"})!.forms, original.forms);
+  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", [formKey]: "456"})!.forms, original.forms);
+  assert.deepEqual(metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", [formKey]: "invalid"})!.forms, original.forms);
   const event = {id:"778", pageId:"123", formId:"1000"};
   const events = {object:"page",entry:[{id:"123",changes:["999","1000"].map(formId=>({field:"leadgen",value:{leadgen_id:formId,page_id:"123",form_id:formId}}))}]};
   assert.equal(metaEvents(events, config).length, 2);
@@ -49,6 +50,14 @@ test("qualified Belle Mont form keeps old delivery and shows both answers in the
     {question:questions[0],answer:"Investimento"},
     {question:questions[1].replace("Conte", "conte"),answer:"Studio com varanda e 1 vaga"},
   ]);
+});
+}
+
+test("all Belle Mont form versions accept in-flight leads together", () => {
+  const config = metaConfig({...env, META_BELLE_MONT_FORM_ID:"991", META_BELLE_MONT_QUALIFIED_FORM_ID:"992", META_BELLE_MONT_DUPLEX_FORM_ID:"993"})!;
+  assert.equal(Object.keys(config.forms).length,4);
+  for (const id of ["991", "992", "993"]) assert.equal(config.forms[id].interestTitle,BELLE_MONT_INTEREST);
+  assert.equal(config.forms["456"].propertyCode,"BBC062");
 });
 
 test("both channels save Belle Mont interest, preserve other campaigns, and deduplicate retries", async () => {

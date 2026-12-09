@@ -16,3 +16,10 @@
 - Pergunta obrigatória de resposta curta: “Qual perfil de imóvel você procura? Conte os dormitórios e as características que considera importantes.”
 - Perguntas recebidas são armazenadas nas observações da nova manifestação e exibidas em Respostas do formulário. Não atualizar respostas nem histórico de contatos antigos.
 - Substituir somente o formulário do anúncio Belle Mont após validar a entrega; manter R$ 10/dia, criativo, público e demais campanhas.
+
+## Apartamentos duplex (09/12/2026)
+
+- Nova versão: `1000066216095834` — B&B | Belle Mont | Apartamentos duplex | 09-12-2026.
+- Habilitar com `META_BELLE_MONT_DUPLEX_FORM_ID=1000066216095834`; preservar os IDs anteriores para entregas em trânsito.
+- Apresentação sem studios e sem preço: apartamentos duplex de 58 e 62 m² privativos, com 1 vaga. Perguntas e dados de contato preservados.
+- Validar entrega oficial ao CRM antes de publicar a atualização do anúncio; manter orçamento e outras campanhas.

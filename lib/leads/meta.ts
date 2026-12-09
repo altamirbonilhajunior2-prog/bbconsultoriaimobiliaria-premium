@@ -27,7 +27,7 @@ export function metaConfig(env: Record<string, string | undefined>): MetaConfig 
     }
     // Separate opt-in setting: never replace the existing forms or their routing.
     // Keep the original form enabled for in-flight leads when replacing an ad's form.
-    for (const key of ["META_BELLE_MONT_FORM_ID", "META_BELLE_MONT_QUALIFIED_FORM_ID"]) {
+    for (const key of ["META_BELLE_MONT_FORM_ID", "META_BELLE_MONT_QUALIFIED_FORM_ID", "META_BELLE_MONT_DUPLEX_FORM_ID"]) {
       const belleMontId = metaId(env[key]?.trim());
       if (belleMontId && !forms[belleMontId]) {
         forms[belleMontId] = { label: BELLE_MONT_INTEREST, propertyCode: "GERAL", interestTitle: BELLE_MONT_INTEREST };
