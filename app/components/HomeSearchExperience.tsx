@@ -39,7 +39,7 @@ export default function HomeSearchExperience() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/20" />
         <div className="relative mx-auto max-w-[1720px] px-5 py-7 sm:px-6 sm:py-10 lg:px-8 xl:px-10">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">Conexões que constroem patrimônio</p>
-          <h1 className="mt-3 max-w-3xl font-serif text-3xl leading-tight text-white sm:text-4xl lg:text-5xl">Imóveis em São José dos Campos e região.</h1>
+          <h1 className="mt-3 max-w-3xl font-serif text-[26px] leading-tight text-white sm:text-4xl lg:text-5xl">Imóveis em São José dos Campos, Vale do Paraíba, Serra da Mantiqueira e Litoral Norte.</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-200 sm:text-base">Encontre seu próximo imóvel com a seleção e o atendimento da B&amp;B.</p>
           <p className="mt-3 max-w-3xl text-sm font-semibold leading-6 text-[#FFD700] sm:text-base lg:text-xl lg:leading-8">Mais que imóveis. Consultoria para grandes decisões. Construindo valor. Realizando sonhos.</p>
         </div>
