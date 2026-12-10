@@ -1,4 +1,5 @@
 import { iptuLabel } from "../../../lib/property-iptu";
+import { propertyContactCopy } from "../../../lib/property-contact";
 import { similarPropertyWhere, closestSimilarProperties } from "../../../lib/similar-properties";
 import { propertyUseLabels } from "../../../lib/property-use";
 
@@ -1506,11 +1507,13 @@ export default async function PropertyPage({
 
 
 
+  const contactCopy = propertyContactCopy(currentProperty);
+
   const whatsappMessage =
 
     encodeURIComponent(
 
-      `Olá! Gostaria de iniciar um atendimento com um consultor sobre este imóvel. Referência: ${currentProperty.code} — ${currentProperty.title}.`,
+      contactCopy.message,
 
     );
 
@@ -1791,6 +1794,7 @@ export default async function PropertyPage({
               }
 
               tag={tag}
+              contactCopy={contactCopy}
 
             />
 
@@ -2483,9 +2487,14 @@ export default async function PropertyPage({
 
 
 
+            <div className="mt-6">
+              <h2 className="font-serif text-2xl">{contactCopy.heading}</h2>
+              <p className="mt-3 text-sm leading-7 text-zinc-400">{contactCopy.description}</p>
+            </div>
+
             <TrackedWhatsAppLink
 
-              href={`https\://wa.me/5512978140636?text=${whatsappMessage}`}
+              href={`https://wa.me/5512978140636?text=${whatsappMessage}`}
 
               target="_blank"
 
@@ -2495,7 +2504,7 @@ export default async function PropertyPage({
 
             >
 
-              Solicitar informações
+              {contactCopy.button}
 
             </TrackedWhatsAppLink>
 
