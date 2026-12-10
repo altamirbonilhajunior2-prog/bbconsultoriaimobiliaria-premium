@@ -36,9 +36,9 @@ export function propertyContactCopy(property: PropertyContact): PropertyContactC
     : property.purpose === "VENDA_E_LOCACAO" ? "compra ou locação" : "compra";
 
   return {
-    heading: "Quer conhecer melhor este imóvel?",
-    description: `Receba mais informações, consulte as condições de ${conditions} e, quando disponível, veja a planta do imóvel.`,
+    heading: "Quer saber mais sobre este imóvel?",
+    description: `Deixe seu contato que a B&B fala com você para tirar suas dúvidas e apresentar todos os detalhes e as condições de ${conditions}.`,
     button: "Quero mais informações",
-    message: `Olá! Vi este imóvel no portal da B&B: ${property.title}.${reference} Gostaria de receber mais informações, conhecer as condições de ${conditions} e, se disponível, receber a planta.`,
+    message: `Olá! Vi este imóvel no portal da B&B: ${property.title}.${reference} Gostaria de tirar minhas dúvidas e conhecer todos os detalhes e as condições de ${conditions}.`,
   };
 }

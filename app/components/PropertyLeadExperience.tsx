@@ -263,6 +263,7 @@ export default function PropertyLeadExperience({
 
       {isPromptOpen ? (
         <aside
+          id={`property-contact-${propertyCode}`}
           role="dialog"
           aria-modal="true"
           aria-label={`Receber informações sobre ${propertyCode}`}
@@ -327,8 +328,9 @@ export default function PropertyLeadExperience({
                 </h2>
 
                 <p className="mt-3 text-sm leading-6 text-zinc-400">
-                  {contactCopy.description} Receba o atendimento sobre a referência {propertyCode} pelo WhatsApp.
+                  {contactCopy.description}
                 </p>
+                <p className="mt-3 text-sm text-zinc-400">Referência: {propertyCode}.</p>
               </div>
 
               <form
