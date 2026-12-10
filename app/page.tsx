@@ -15,8 +15,10 @@ const homeShowcaseOrder = [
   "BBC004", "BBC029", "BBC040", "BBC003", "BBC019", "BBC028", "BBC062", "BBA082", "BBA109",
 ];
 
+const homeTitle = "Imóveis em São José dos Campos, Vale do Paraíba, Serra da Mantiqueira e Litoral Norte.";
+
 export const metadata: Metadata = {
-  title: "Imóveis em São José dos Campos e Região",
+  title: homeTitle,
 
   description:
     "Imóveis à venda e para locação em São José dos Campos e região, com curadoria imobiliária, conhecimento local e atendimento consultivo da B&B.",
@@ -29,7 +31,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     siteName: "B&B Consultoria Imobiliária",
-    title: "Imóveis em São José dos Campos e Região",
+    title: homeTitle,
     description: "Imóveis à venda e para locação com a curadoria da B&B Consultoria Imobiliária.",
     url: "https://www.bbconsultoriaimoveis.com.br/",
     images: [{
@@ -39,6 +41,12 @@ export const metadata: Metadata = {
       type: "image/png",
       alt: "B&B Consultoria Imobiliária",
     }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: homeTitle,
+    description: "Imóveis à venda e para locação com a curadoria da B&B Consultoria Imobiliária.",
+    images: ["https://www.bbconsultoriaimoveis.com.br/bb-icon-512.png"],
   },
 };
 
