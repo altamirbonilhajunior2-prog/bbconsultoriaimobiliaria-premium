@@ -11,9 +11,10 @@ test("Pátio and Alta Vista invite buyers to receive plans with the correct prop
   }
 });
 
-test("ordinary sales qualify plan availability and retain the property title", () => {
+test("ordinary sales invite contact without promising plans and retain the property title", () => {
   const copy = propertyContactCopy({ code: "BBC004", title: "Casa Montserrat", purpose: "VENDA" });
-  assert.match(copy.description, /quando disponível/);
+  assert.match(copy.description, /Deixe seu contato que a B&B fala com você/);
+  assert.doesNotMatch(JSON.stringify(copy), /planta/i);
   assert.match(copy.message, /Casa Montserrat/);
   assert.match(copy.message, /condições de compra/);
   assert.doesNotMatch(copy.message, /unidades disponíveis/);

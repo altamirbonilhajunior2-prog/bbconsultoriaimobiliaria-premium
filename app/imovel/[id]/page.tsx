@@ -17,6 +17,7 @@ import Header from "../../components/Header";
 import PropertyCard from "../../components/PropertyCard";
 
 import PropertyLeadExperience from "../../components/PropertyLeadExperience";
+import PropertyContactButton from "../../components/PropertyContactButton";
 
 import TrackedWhatsAppLink from "../../components/TrackedWhatsAppLink";
 
@@ -2490,7 +2491,10 @@ export default async function PropertyPage({
             <div className="mt-6">
               <h2 className="font-serif text-2xl">{contactCopy.heading}</h2>
               <p className="mt-3 text-sm leading-7 text-zinc-400">{contactCopy.description}</p>
+              <p className="mt-3 text-sm text-zinc-400">Referência: {currentProperty.code}.</p>
             </div>
+
+            <PropertyContactButton propertyCode={currentProperty.code} label={contactCopy.button} />
 
             <TrackedWhatsAppLink
 
@@ -2500,11 +2504,11 @@ export default async function PropertyPage({
 
               rel="noreferrer"
 
-              className="mt-4 inline-flex min-h-16 w-full items-center justify-center border border-amber-500 px-7 text-center text-xs font-bold uppercase tracking-[0.18em] text-amber-400 transition hover:bg-amber-500 hover:text-black"
+              className="mt-4 inline-flex min-h-12 w-full items-center justify-center px-4 text-center text-xs text-zinc-300 underline underline-offset-4 transition hover:text-amber-400"
 
             >
 
-              {contactCopy.button}
+              Falar pelo WhatsApp
 
             </TrackedWhatsAppLink>
 
