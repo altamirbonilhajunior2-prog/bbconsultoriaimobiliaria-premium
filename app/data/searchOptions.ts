@@ -22,6 +22,9 @@ export const propertyTypes = {
 
   "Prédio": ["Residencial"],
 
+  Pousada: ["Padrão"],
+  Hotel: ["Padrão"],
+
   Terreno: [
     "Condomínio Fechado",
     "Residencial",

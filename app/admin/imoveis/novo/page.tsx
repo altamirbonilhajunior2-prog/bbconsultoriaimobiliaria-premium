@@ -77,6 +77,8 @@ const codePrefixes: Record<
   Casa: "BBC",
   Apartamento: "BBA",
   "Prédio": "BBP",
+  Pousada: "BBO",
+  Hotel: "BBH",
   Terreno: "BBT",
   Comercial: "BBM",
   Rural: "BBR",

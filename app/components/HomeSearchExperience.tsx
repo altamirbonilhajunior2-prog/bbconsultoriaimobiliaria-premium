@@ -7,6 +7,8 @@ export type HomePropertyType =
   | "Casa"
   | "Apartamento"
   | "Prédio"
+  | "Pousada"
+  | "Hotel"
   | "Cobertura"
   | "Terreno"
   | "Comercial"

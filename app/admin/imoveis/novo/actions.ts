@@ -147,6 +147,10 @@ function mapPropertyType(value: string) {
       return "APARTAMENTO" as const;
     case "Prédio":
       return "PREDIO" as const;
+    case "Pousada":
+      return "POUSADA" as const;
+    case "Hotel":
+      return "HOTEL" as const;
     case "Terreno":
       return "TERRENO" as const;
     case "Comercial":
@@ -170,6 +174,10 @@ function getPropertyCodePrefix(
       return "BBA";
     case "PREDIO":
       return "BBP";
+    case "POUSADA":
+      return "BBO";
+    case "HOTEL":
+      return "BBH";
     case "TERRENO":
       return "BBT";
     case "COMERCIAL":

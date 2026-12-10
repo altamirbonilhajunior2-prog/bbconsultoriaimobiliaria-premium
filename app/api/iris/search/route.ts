@@ -26,6 +26,8 @@ function normalizePropertyType(
   if (value === "Casa") return PropertyType.CASA;
   if (value === "Apartamento") return PropertyType.APARTAMENTO;
   if (value === "Prédio") return PropertyType.PREDIO;
+  if (value === "Pousada") return PropertyType.POUSADA;
+  if (value === "Hotel") return PropertyType.HOTEL;
   if (value === "Terreno") return PropertyType.TERRENO;
 
   if (
