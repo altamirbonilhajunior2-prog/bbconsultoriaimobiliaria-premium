@@ -65,6 +65,8 @@ function propertyTypeLabel(
     APARTAMENTO:
       "Apartamento",
     PREDIO: "Prédio",
+    POUSADA: "Pousada",
+    HOTEL: "Hotel",
     CASA: "Casa",
     TERRENO: "Terreno",
     COMERCIAL: "Comercial",
@@ -303,6 +305,8 @@ export default async function MarketReferencesPage() {
                   Apartamento
                 </option>
                 <option value="PREDIO">Prédio</option>
+                <option value="POUSADA">Pousada</option>
+                <option value="HOTEL">Hotel</option>
 
                 <option value="CASA">
                   Casa

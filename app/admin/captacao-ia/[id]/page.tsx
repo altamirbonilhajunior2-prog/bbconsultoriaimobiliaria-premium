@@ -53,6 +53,8 @@ const propertyTypeLabels: Record<string, string> = {
   CASA: "Casa",
   APARTAMENTO: "Apartamento",
   PREDIO: "Prédio",
+  POUSADA: "Pousada",
+  HOTEL: "Hotel",
   TERRENO: "Terreno",
   COMERCIAL: "Comercial",
   RURAL: "Rural",

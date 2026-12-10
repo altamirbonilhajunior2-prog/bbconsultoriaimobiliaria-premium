@@ -169,6 +169,8 @@ export async function createMarketReference(
     "CASA",
     "APARTAMENTO",
     "PREDIO",
+    "POUSADA",
+    "HOTEL",
     "TERRENO",
     "COMERCIAL",
     "RURAL",

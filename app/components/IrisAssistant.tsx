@@ -1247,6 +1247,10 @@ export default function IrisAssistant() {
 
     "Prédio",
 
+    "Pousada",
+
+    "Hotel",
+
     "Terreno",
 
     "Comercial",

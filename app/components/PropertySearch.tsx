@@ -52,6 +52,8 @@ const customPropertyTypes = [
   "Casa",
   "Apartamento",
   "Prédio",
+  "Pousada",
+  "Hotel",
   "Terreno",
   "Comercial",
 ] as const;

@@ -462,6 +462,8 @@ export default function Hero({
                     </option>
 
                     <option value="Prédio" className="bg-zinc-950">Prédio</option>
+                    <option value="Pousada" className="bg-zinc-950">Pousada</option>
+                    <option value="Hotel" className="bg-zinc-950">Hotel</option>
 
                     <option value="Cobertura" className="bg-zinc-950">
                       Cobertura

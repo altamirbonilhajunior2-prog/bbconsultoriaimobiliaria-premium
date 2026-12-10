@@ -24,7 +24,7 @@ function declarations(file: string, names: string[]) {
 }
 
 test("create and edit retain all types and reject invalid values", () => {
-  const expected = { Casa: "CASA", Apartamento: "APARTAMENTO", "Prédio": "PREDIO", Terreno: "TERRENO", Comercial: "COMERCIAL", Rural: "RURAL" };
+  const expected = { Casa: "CASA", Apartamento: "APARTAMENTO", "Prédio": "PREDIO", Pousada: "POUSADA", Hotel: "HOTEL", Terreno: "TERRENO", Comercial: "COMERCIAL", Rural: "RURAL" };
   for (const file of ["app/admin/imoveis/novo/actions.ts", "app/admin/imoveis/[code]/actions.ts"]) {
     const { mapPropertyType } = declarations(file, ["mapPropertyType"]);
     for (const [label, value] of Object.entries(expected)) assert.equal(mapPropertyType(label), value);
@@ -32,12 +32,18 @@ test("create and edit retain all types and reject invalid values", () => {
   }
   const { getPropertyCodePrefix } = declarations("app/admin/imoveis/novo/actions.ts", ["getPropertyCodePrefix"]);
   assert.equal(getPropertyCodePrefix("PREDIO"), "BBP");
+  assert.equal(getPropertyCodePrefix("POUSADA"), "BBO");
+  assert.equal(getPropertyCodePrefix("HOTEL"), "BBH");
   assert.equal(getPropertyCodePrefix("COMERCIAL"), "BBM");
 });
 
 test("sale and rental filters distinguish Prédio from legacy Prédio Comercial", () => {
   for (const file of ["app/comprar/page.tsx", "app/alugar/page.tsx"]) {
     const { matchesPropertyTypeFilter: matches } = declarations(file, ["propertyTypeLabels", "normalizeText", "matchesPropertyTypeFilter"]);
+    assert.equal(matches("POUSADA", "Padrão", "Pousada"), true);
+    assert.equal(matches("HOTEL", "Padrão", "Hotel"), true);
+    assert.equal(matches("HOTEL", "Padrão", "Pousada"), false);
+    assert.equal(matches("POUSADA", "Padrão", "Comercial"), false);
     assert.equal(matches("PREDIO", "Padrão", "Prédio"), true);
     assert.equal(matches("PREDIO", "Padrão", "predio"), true);
     assert.equal(matches("COMERCIAL", "Prédio Comercial", "Prédio"), false);

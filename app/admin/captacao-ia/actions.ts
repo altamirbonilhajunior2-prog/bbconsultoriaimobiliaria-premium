@@ -230,6 +230,9 @@ function mapExternalPropertyType(
   const normalized =
     normalizedLabel(value);
 
+  if (normalized === "pousada") return "POUSADA" as const;
+  if (normalized === "hotel") return "HOTEL" as const;
+
   if (normalized === "predio") {
     return "PREDIO" as const;
   }
