@@ -1,6 +1,7 @@
 "use client";
 
 import { clientAttribution } from "../../lib/privacy/client-attribution";
+import type { PropertyContactCopy } from "../../lib/property-contact";
 
 import {
   FormEvent,
@@ -20,6 +21,7 @@ type PropertyLeadExperienceProps = {
   propertyCode: string;
   propertyTitle: string;
   tag: string;
+  contactCopy: PropertyContactCopy;
 };
 
 type SubmissionState =
@@ -40,6 +42,7 @@ export default function PropertyLeadExperience({
   propertyCode,
   propertyTitle,
   tag,
+  contactCopy,
 }: PropertyLeadExperienceProps) {
   const [isPromptOpen, setIsPromptOpen] =
     useState(false);
@@ -237,7 +240,7 @@ export default function PropertyLeadExperience({
       `Olá, sou ${
         leadName ||
         "cliente"
-      }. Acabei de demonstrar interesse no imóvel ${propertyCode} — ${propertyTitle}.`,
+      }. ${contactCopy.message.replace(/^Olá!\s*/, "")}`,
     );
 
   return (
@@ -320,18 +323,11 @@ export default function PropertyLeadExperience({
                 </p>
 
                 <h2 className="mt-3 font-serif text-3xl leading-tight">
-                  Gostou deste
-                  imóvel?
+                  {contactCopy.heading}
                 </h2>
 
                 <p className="mt-3 text-sm leading-6 text-zinc-400">
-                  Receba valores,
-                  disponibilidade e
-                  informações sobre
-                  a referência{" "}
-                  {propertyCode}{" "}
-                  diretamente pelo
-                  WhatsApp.
+                  {contactCopy.description} Receba o atendimento sobre a referência {propertyCode} pelo WhatsApp.
                 </p>
               </div>
 
@@ -439,7 +435,7 @@ export default function PropertyLeadExperience({
                   {submissionState ===
                   "sending"
                     ? "Registrando..."
-                    : "Receber informações"}
+                    : contactCopy.button}
                 </button>
               </form>
             </>
