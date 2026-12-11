@@ -25,7 +25,7 @@ test("Belle Mont is opt-in and never replaces the existing Meta form mappings", 
   assert.equal(metaEvents(event, configured).length, 1);
 });
 
-for (const formKey of ["META_BELLE_MONT_QUALIFIED_FORM_ID", "META_BELLE_MONT_DUPLEX_FORM_ID"]) {
+for (const formKey of ["META_BELLE_MONT_QUALIFIED_FORM_ID", "META_BELLE_MONT_DUPLEX_FORM_ID", "META_BELLE_MONT_INFORMATION_FORM_ID"]) {
 test(`${formKey} keeps old delivery and shows both answers in the CRM summary`, () => {
   const original = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999"})!;
   const config = metaConfig({...env, META_BELLE_MONT_FORM_ID: "999", [formKey]: "1000"})!;
@@ -54,10 +54,31 @@ test(`${formKey} keeps old delivery and shows both answers in the CRM summary`, 
 }
 
 test("all Belle Mont form versions accept in-flight leads together", () => {
-  const config = metaConfig({...env, META_BELLE_MONT_FORM_ID:"991", META_BELLE_MONT_QUALIFIED_FORM_ID:"992", META_BELLE_MONT_DUPLEX_FORM_ID:"993"})!;
-  assert.equal(Object.keys(config.forms).length,4);
-  for (const id of ["991", "992", "993"]) assert.equal(config.forms[id].interestTitle,BELLE_MONT_INTEREST);
+  const config = metaConfig({...env, META_BELLE_MONT_FORM_ID:"991", META_BELLE_MONT_QUALIFIED_FORM_ID:"992", META_BELLE_MONT_DUPLEX_FORM_ID:"993", META_BELLE_MONT_INFORMATION_FORM_ID:"994"})!;
+  assert.equal(Object.keys(config.forms).length,5);
+  for (const id of ["991", "992", "993", "994"]) assert.equal(config.forms[id].interestTitle,BELLE_MONT_INTEREST);
   assert.equal(config.forms["456"].propertyCode,"BBC062");
+});
+
+test("Belle Mont information form preserves purpose, selected information and purchase timing", () => {
+  const config = metaConfig({...env, META_BELLE_MONT_INFORMATION_FORM_ID:"994"})!;
+  const event = {id:"778", pageId:"123", formId:"994"};
+  const questions = [
+    "Você busca o imóvel para moradia ou investimento?",
+    "O que você gostaria de saber sobre os apartamentos duplex do Belle Mont?",
+    "Em que momento está sua busca?",
+  ];
+  const answers = ["Moradia", "Valores e condições de compra", "Estou me planejando para os próximos meses"];
+  const lead = parseMetaLead({id:event.id,form_id:event.formId,created_time:"2026-12-11T12:00:00Z",field_data:[
+    {name:"nome_completo",values:["<test lead: dummy data for nome_completo>"]},
+    {name:"telefone",values:["<test lead: dummy data for telefone>"]},
+    ...questions.map((question,index)=>({name:question.toLowerCase().replaceAll(" ","_"),values:[answers[index]]})),
+  ]},event,config.forms[event.formId]);
+  assert.equal(lead.test,true);
+  assert.equal(lead.interestTitle,BELLE_MONT_INTEREST);
+  assert.deepEqual(getLeadFormSummary(lead.sourcePage,lead.notes)?.answers, questions.map((question,index)=>({
+    question:question.replace("Belle Mont", "belle mont"),answer:answers[index],
+  })));
 });
 
 test("both channels save Belle Mont interest, preserve other campaigns, and deduplicate retries", async () => {
