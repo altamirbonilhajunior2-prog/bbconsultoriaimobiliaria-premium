@@ -16,7 +16,7 @@ export default async function NovoCaptadorPage() {
           href="/admin/captadores"
           className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400"
         >
-          ← Voltar para captadores
+          ← Voltar para equipe
         </Link>
 
         <h1 className="mt-8 font-serif text-5xl">
@@ -62,7 +62,7 @@ export default async function NovoCaptadorPage() {
               className={fieldClass}
             >
               <option value="CAPTADOR">
-                Captador / Corretor
+                Corretor
               </option>
 
               <option value="ADMIN">
@@ -72,13 +72,12 @@ export default async function NovoCaptadorPage() {
           </label>
 
           <Field
-            label="Senha inicial *"
+            label="Senha inicial (opcional para Corretor)"
             name="password"
             type="password"
-            required
             minLength={12}
             autoComplete="new-password"
-            description="Mínimo de 12 caracteres, com letra maiúscula, letra minúscula, número e caractere especial."
+            description="Para Corretor, deixe em branco para enviar um convite: ele informará o próprio e-mail e criará sua senha. Para Administrador, informe uma senha com ao menos 12 caracteres, maiúscula, minúscula, número e símbolo."
           />
 
           <div className="md:col-span-2">

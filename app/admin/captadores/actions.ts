@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 
 import { prisma } from "../../../lib/prisma";
 import { requireAdmin } from "../../../lib/admin/access";
+import { invitationCredential, isPendingInvitation } from "../../../lib/admin/agent-invitation";
 
 const scryptAsync = promisify(scrypt);
 
@@ -94,13 +95,13 @@ export async function createAgent(formData: FormData) {
   const password = text(formData, "password");
   const role = agentRole(formData);
 
-  if (!name || !email || !password || !role) {
+  if (!name || !email || !role || (role === "ADMIN" && !password)) {
     throw new Error(
-      "Nome, e-mail e senha são obrigatórios.",
+      "Nome e e-mail são obrigatórios. Administradores precisam de senha inicial.",
     );
   }
 
-  validatePassword(password);
+  if (password) validatePassword(password);
 
   const existing = await prisma.agent.findUnique({
     where: {
@@ -110,11 +111,11 @@ export async function createAgent(formData: FormData) {
 
   if (existing) {
     throw new Error(
-      "Já existe um captador cadastrado com este e-mail.",
+      "Já existe um usuário cadastrado com este e-mail.",
     );
   }
 
-  const credentials = await createPassword(password);
+  const credentials = password ? await createPassword(password) : { hash: invitationCredential(), salt: randomBytes(32).toString("hex") };
 
   await prisma.agent.create({
     data: {
@@ -123,7 +124,7 @@ export async function createAgent(formData: FormData) {
       phone: text(formData, "phone"),
       creci: text(formData, "creci"),
       role,
-      active: true,
+      active: Boolean(password),
       passwordHash: credentials.hash,
       passwordSalt: credentials.salt,
     },
@@ -151,6 +152,12 @@ export async function updateAgent(
     );
   }
 
+  const currentAgent = await prisma.agent.findUnique({ where: { id }, select: { passwordHash: true } });
+  if (!currentAgent) throw new Error("Usuário não encontrado.");
+  if (role === "ADMIN" && isPendingInvitation(currentAgent.passwordHash) && !password) {
+    throw new Error("Defina uma senha antes de transformar o convite em acesso de Administrador.");
+  }
+
   const duplicate = await prisma.agent.findFirst({
     where: {
       email,
@@ -162,7 +169,7 @@ export async function updateAgent(
 
   if (duplicate) {
     throw new Error(
-      "Já existe outro captador com este e-mail.",
+      "Já existe outro usuário com este e-mail.",
     );
   }
 
@@ -216,6 +223,7 @@ export async function toggleAgent(
         active: true,
         role: true,
         email: true,
+        passwordHash: true,
       },
     });
 
@@ -223,6 +231,10 @@ export async function toggleAgent(
     throw new Error(
       "Usuario nao encontrado.",
     );
+  }
+
+  if (isPendingInvitation(agent.passwordHash)) {
+    throw new Error("O corretor precisa concluir o convite antes de ativar o acesso.");
   }
 
   if (

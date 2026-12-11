@@ -35,6 +35,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      { source: "/convite-corretor", headers: [
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+      ] },
       { source: "/assinar", headers: [
         { key: "Referrer-Policy", value: "no-referrer" },
         { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
