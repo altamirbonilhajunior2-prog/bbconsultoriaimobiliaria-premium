@@ -76,7 +76,7 @@ export default function PrintControls({
           {exporting ? "Preparando PDF…" : fillable ? "Baixar PDF preenchível" : "Baixar ficha em PDF"}
         </button>
         {fillable && <p className="max-w-sm text-[11px] leading-4 text-zinc-700">
-          No celular, abra o PDF em um leitor compatível, como Adobe Acrobat Reader. Para desenhar a assinatura, use “Preencher e assinar”. Alterações no arquivo não atualizam o CRM.
+          Para preencher e assinar com o dedo sem instalar aplicativo, use “Gerar link para preencher e assinar”. O PDF preenchível abaixo é uma alternativa para leitores compatíveis; o visualizador do WhatsApp pode não permitir assinar.
         </p>}
         {error && <p role="alert" className="max-w-sm text-sm text-red-700">{error}</p>}
       </div>

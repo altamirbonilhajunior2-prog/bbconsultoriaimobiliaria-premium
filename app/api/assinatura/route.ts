@@ -1,6 +1,7 @@
 import { prisma } from "../../../lib/prisma";
 import type { SheetModel } from "../../../lib/pdf/sheet-model";
-import { attachSignatures, parseSigningKind, SigningError } from "../../../lib/signing/model";
+import { applySigningValues, attachSignatures, parseSigningKind, SigningError } from "../../../lib/signing/model";
+import type { Prisma } from "../../../generated/prisma/client";
 import { assertAvailable, privateHeaders, readLimitedJson, tokenHash } from "../../../lib/signing/security";
 import { signingPdf } from "../../../lib/signing/pdf";
 
@@ -22,12 +23,14 @@ export async function POST(request: Request) {
     if (body.action === "complete") {
       if (body.confirmed !== true) throw new SigningError("Confirme a conferência da ficha antes de concluir.");
       if (!link.completedAt) {
-        const signed = attachSignatures(model, parseSigningKind(link.kind), body.signatures);
+        const kind = parseSigningKind(link.kind);
+        const filled = applySigningValues(model, kind, body.values);
+        const signed = attachSignatures(filled, kind, body.signatures);
         const at = new Date();
         const pdf = await signingPdf(signed, { id: link.id, at });
         const saved = await prisma.sheetSigningLink.updateMany({ where: {
           id: link.id, completedAt: null, revokedAt: null, expiresAt: { gt: new Date() },
-        }, data: { signedPdf: Buffer.from(pdf), completedAt: at } });
+        }, data: { model: filled as unknown as Prisma.InputJsonValue, signedPdf: Buffer.from(pdf), completedAt: at } });
         if (!saved.count) {
           const latest = await prisma.sheetSigningLink.findUnique({ where: { id: link.id }, select: { completedAt: true, expiresAt: true, revokedAt: true } });
           assertAvailable(latest);
