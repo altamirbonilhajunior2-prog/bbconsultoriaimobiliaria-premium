@@ -11,7 +11,7 @@ export default function PublicFloatingActions() {
   const isAdminRoute =
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
-    pathname === "/login-admin";
+    pathname === "/login-admin" || pathname === "/convite-corretor";
 
   if (isAdminRoute || pathname === "/teste-consentimento" || pathname === "/assinar" || pathname.startsWith("/assinar/")) {
     return null;

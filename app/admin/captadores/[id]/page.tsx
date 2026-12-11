@@ -48,7 +48,7 @@ export default async function EditarCaptadorPage({
           href="/admin/captadores"
           className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400"
         >
-          ← Voltar para captadores
+          ← Voltar para equipe
         </Link>
 
         <h1 className="mt-8 font-serif text-5xl">
@@ -98,7 +98,7 @@ export default async function EditarCaptadorPage({
               className={fieldClass}
             >
               <option value="CAPTADOR">
-                Captador / Corretor
+                Corretor
               </option>
 
               <option value="ADMIN">

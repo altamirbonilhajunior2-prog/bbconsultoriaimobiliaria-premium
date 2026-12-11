@@ -564,6 +564,14 @@ export const {
             : null;
       }
 
+      // Revoke existing browser/API sessions when an account is deleted,
+      // deactivated or its role changes; the primary administrator is unaffected.
+      if (!user && typeof token.agentId === "number") {
+        const agent = await prisma.agent.findUnique({
+          where: { id: token.agentId }, select: { active: true, role: true },
+        });
+        if (!agent?.active || agent.role !== token.role) return null;
+      }
       return token;
     },
 

@@ -3,11 +3,14 @@ import Link from "next/link";
 import { prisma } from "../../../lib/prisma";
 import { requireAdmin } from "../../../lib/admin/access";
 import { toggleAgent } from "./actions";
+import AgentControls from "./AgentControls";
+import { agentLinkCounts } from "../../../lib/admin/agent-deletion";
+import { isPendingInvitation } from "../../../lib/admin/agent-invitation";
 
 export const dynamic = "force-dynamic";
 
 export default async function CaptadoresPage() {
-  await requireAdmin();
+  const currentUser = await requireAdmin();
 
   const agents = await prisma.agent.findMany({
     orderBy: {
@@ -16,8 +19,7 @@ export default async function CaptadoresPage() {
     include: {
       _count: {
         select: {
-          capturedOwners: true,
-          capturedProperties: true,
+          ...agentLinkCounts,
         },
       },
     },
@@ -44,7 +46,7 @@ export default async function CaptadoresPage() {
             </h1>
 
             <p className="mt-4 text-sm leading-7 text-zinc-400">
-              Gerencie administradores e Captadores / Corretores da B&B.
+              Gerencie Administradores e Corretores da B&B.
             </p>
           </div>
 
@@ -86,10 +88,10 @@ export default async function CaptadoresPage() {
                       CRECI: {agent.creci || "Não informado"}
                     </p>
 
-                    <p className="mt-2 text-xs font-bold uppercase tracking-[0.12em] text-amber-400">
+                    <p className="mt-2 text-xs font-bold tracking-[0.12em] text-amber-400">
                       {agent.role === "ADMIN"
                         ? "Administrador"
-                        : "Captador / Corretor"}
+                        : "Corretor"}
                     </p>
                   </div>
 
@@ -113,11 +115,11 @@ export default async function CaptadoresPage() {
                           : "inline-flex border border-zinc-500/40 bg-zinc-500/10 px-3 py-2 text-xs text-zinc-400"
                       }
                     >
-                      {agent.active ? "Ativo" : "Inativo"}
+                      {agent.active ? "Ativo" : isPendingInvitation(agent.passwordHash) ? "Convite pendente" : "Inativo"}
                     </span>
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap items-start gap-3">
                     <Link
                       href={`/admin/captadores/${agent.id}`}
                       className="inline-flex min-h-11 items-center justify-center border border-amber-500 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400"
@@ -125,7 +127,7 @@ export default async function CaptadoresPage() {
                       Editar
                     </Link>
 
-                    <form action={toggleAction}>
+                    {!isPendingInvitation(agent.passwordHash) && <form action={toggleAction}>
                       <button
                         type="submit"
                         className="min-h-11 border border-white/20 px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-300"
@@ -134,7 +136,12 @@ export default async function CaptadoresPage() {
                           ? "Desativar"
                           : "Ativar"}
                       </button>
-                    </form>
+                    </form>}
+                    {agent.role === "CAPTADOR" && agent.email.toLowerCase() !== currentUser.email?.toLowerCase() && <AgentControls
+                      id={agent.id} name={agent.name} pendingInvitation={isPendingInvitation(agent.passwordHash)}
+                      linked={agent._count.capturedOwners + agent._count.capturedProperties + agent._count.coCapturedProperties + agent._count.clients + agent._count.portalLeads + agent._count.irisConversations > 0}
+                      replacements={agents.filter(a => a.active).map(a => ({ id: a.id, name: a.name }))}
+                    />}
                   </div>
                 </article>
               );

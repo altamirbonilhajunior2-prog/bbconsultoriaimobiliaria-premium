@@ -85,7 +85,7 @@ export default function LoginForm() {
         />
 
         <p className="mt-2 text-xs leading-5 text-zinc-600">
-          Captadores podem deixar este campo em branco.
+          Corretores podem deixar este campo em branco.
         </p>
       </div>
 
