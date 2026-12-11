@@ -1,5 +1,6 @@
 import { iptuLabel } from "../../../../../../lib/property-iptu";
 import Image from "next/image";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -29,6 +30,13 @@ type PrintableSheetPageProps = {
     clientId?: string;
   }>;
 };
+
+export async function generateMetadata({ params }: PrintableSheetPageProps): Promise<Metadata> {
+  const { code, tipo } = await params;
+  if (tipo !== "imovel") return {};
+  // The browser uses this title in print headers and the suggested PDF filename.
+  return { title: { absolute: `Ficha do imóvel — ${code.toUpperCase()}` } };
+}
 
 const purposeLabels: Record<string, string> = {
   VENDA: "Venda",
