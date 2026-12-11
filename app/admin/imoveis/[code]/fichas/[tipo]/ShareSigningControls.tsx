@@ -15,7 +15,7 @@ export default function ShareSigningControls({ code, kind }: { code: string; kin
     try {
       const result = await createSigningLink(code, kind, readSheet(article, code));
       if (result.error || !result.token) throw new Error(result.error || "Não foi possível gerar o link.");
-      setUrl(`${window.location.origin}/assinar?tipo=${encodeURIComponent(kind)}#${result.token}`);
+      setUrl(`${window.location.origin}/assinar?tipo=${encodeURIComponent(kind)}&ref=${encodeURIComponent(code.toUpperCase())}#${result.token}`);
       setLinks(await listSigningLinks(code, kind));
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Não foi possível gerar o link."); }
     finally { setBusy(false); }
