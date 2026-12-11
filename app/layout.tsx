@@ -47,6 +47,13 @@ export const metadata: Metadata = {
     "B&B Consultoria Imobiliária",
 
   openGraph: {
+    images: [{
+      url: "https://www.bbconsultoriaimoveis.com.br/bb-icon-512.png",
+      width: 512,
+      height: 512,
+      type: "image/png",
+      alt: "B&B Consultoria Imobiliária",
+    }],
     type: "website",
     locale: "pt_BR",
     siteName:
@@ -58,6 +65,7 @@ export const metadata: Metadata = {
   },
 
   twitter: {
+    images: ["https://www.bbconsultoriaimoveis.com.br/bb-icon-512.png"],
     card: "summary_large_image",
     title:
       "Imóveis em São José dos Campos e região | B&B Consultoria Imobiliária",
