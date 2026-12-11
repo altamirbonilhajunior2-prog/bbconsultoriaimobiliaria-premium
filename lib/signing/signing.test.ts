@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument, PDFName } from "pdf-lib";
-import { attachSignatures, parseSigningModel, requiredSignatures, signingKinds, type SigningKind } from "./model";
+import { applySigningValues, attachSignatures, parseSigningModel, requiredSignatures, signingKinds, signingValues, type SigningKind } from "./model";
 import { assertAvailable, newSigningToken, readLimitedJson, tokenHash } from "./security";
 import { signingPdf } from "./pdf";
 import { isPublicPath } from "../privacy/consent";
@@ -37,6 +37,44 @@ test("somente visita e propostas geram cópias; valida nome, opções, duplicida
   }
 });
 
+test("preenchimento público aceita apenas os campos da cópia e mantém imóvel, corretor e textos fixos", () => {
+  for (const kind of signingKinds) {
+    const source = fixture(kind);
+    const name = source.sections[0].items[0].name;
+    source.sections[0].items.push(
+      { kind: "info", name: "property", label: "Imóvel", value: "Dados fixos do imóvel" },
+      { kind: "select", name: "agentId", label: "Corretor", value: "1", options: [{ value: "1", label: "Corretor responsável" }] },
+      { kind: "radio", name: "interest", label: "Interesse", value: "", options: [{ value: "HIGH", label: "Alto" }] },
+    );
+    const values = { [name]: "CLIENTE TESTE CELULAR", terms: "Condição preenchida no celular", usesOwnResources: false, interest: "HIGH" };
+    const filled = applySigningValues(source, kind, values);
+    assert.equal(filled.sections[0].items[0].value, values[name]);
+    assert.equal(filled.sections[0].items[1].value, values.terms);
+    assert.equal(filled.sections[0].items[2].checked, false);
+    assert.equal(filled.sections[0].items[3].value, "Dados fixos do imóvel");
+    assert.equal(filled.sections[0].items[4].value, "1");
+    assert.equal(source.sections[0].items[0].value, "CLIENTE DE TESTE");
+    assert.equal(filled.code, source.code);
+    assert.equal(signingValues(filled).agentId, undefined);
+    for (const bad of [{ agentId: "2" }, { property: "Outro imóvel" }, { code: "BBC999" }, { visitorSignature: "fake" }, { unknown: "x" }]) assert.throws(() => applySigningValues(source, kind, bad), /não previsto/);
+    for (const bad of [{ interest: "INVALID" }, { usesOwnResources: "true" }, { terms: "x".repeat(5001) }, { [name]: " " }]) assert.throws(() => applySigningValues(source, kind, bad));
+    assert.equal(applySigningValues(source, kind, undefined).sections[0].items[0].value, "CLIENTE DE TESTE");
+    source.sections[0].items[0].value = "";
+    const blank = parseSigningModel(source, kind, source.code, true);
+    assert.throws(() => applySigningValues(blank, kind, {}), /nome do cliente/);
+    assert.equal(applySigningValues(blank, kind, values).sections[0].items[0].value, values[name]);
+  }
+});
+
+test("campos indispensáveis são exigidos antes de concluir a cópia", () => {
+  for (const [kind, name] of [["visita", "visitDate"], ["proposta", "offeredValue"], ["proposta-locacao", "offeredRentValue"]] as const) {
+    const model = fixture(kind);
+    model.sections[0].items.push({ kind: "text", name, label: "Campo indispensável", value: "" });
+    assert.throws(() => applySigningValues(model, kind, {}), /Campo indispensável/);
+    assert.doesNotThrow(() => applySigningValues(model, kind, { [name]: kind === "visita" ? "11/12/2026" : "R$ 100,00" }));
+  }
+});
+
 test("tokens não são sequenciais; acesso expirado e revogado é rejeitado; páginas não recebem publicidade", () => {
   const a = newSigningToken(), b = newSigningToken();
   assert.equal(a.length, 43); assert.notEqual(a, b);
@@ -64,7 +102,8 @@ test("PDF final inclui as duas imagens e conserva os termos sem campos editávei
   const image = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="100"><rect width="360" height="100" fill="white"/><path d="M20 70L80 25L60 65L150 40L190 70L320 30" fill="none" stroke="black" stroke-width="3"/></svg>')).png().toBuffer();
   const png = "data:image/png;base64," + image.toString("base64");
   for (const kind of signingKinds) {
-    const model = parseSigningModel(fixture(kind), kind, "BBA023");
+    const source = parseSigningModel(fixture(kind), kind, "BBA023");
+    const model = applySigningValues(source, kind, { terms: "Condições confirmadas no celular", usesOwnResources: false });
     const signatures = Object.fromEntries(requiredSignatures[kind].map(name => [name, png]));
     const signed = attachSignatures(model, kind, signatures);
     assert.equal(model.sections[1].items[0].value, "");
@@ -77,8 +116,8 @@ test("PDF final inclui as duas imagens e conserva os termos sem campos editávei
     const resources = doc.getPages().map(page => page.node.Resources()?.lookup(PDFName.of("XObject"))?.toString() || "").join(" ");
     assert.match(resources, /Image/);
     const editable = await PDFDocument.load(await signingPdf(model));
-    assert.equal(editable.getForm().getTextField("terms").getText(), fixture(kind).sections[0].items[1].value);
-    assert.ok(editable.getForm().getCheckBox("usesOwnResources").isChecked());
+    assert.equal(editable.getForm().getTextField("terms").getText(), "Condições confirmadas no celular");
+    assert.equal(editable.getForm().getCheckBox("usesOwnResources").isChecked(), false);
     await assert.rejects(signingPdf(attachSignatures(model, kind, { ...signatures, [requiredSignatures[kind][0]]: "data:image/png;base64,YQ==" })), /inválida/);
     assert.throws(() => attachSignatures(model, kind, { ...signatures, unexpected: png }), /não prevista/);
   }

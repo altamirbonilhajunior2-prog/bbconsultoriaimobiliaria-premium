@@ -13,7 +13,7 @@ export async function createSigningLink(propertyCode: string, kindValue: string,
     const kind = parseSigningKind(kindValue);
     const property = await prisma.property.findUnique({ where: { code: propertyCode.toUpperCase() }, select: { code: true } });
     if (!property) throw new SigningError("Imóvel não encontrado.");
-    const model = parseSigningModel(rawModel, kind, property.code);
+    const model = parseSigningModel(rawModel, kind, property.code, true);
     await signingPdf(model); // Fail before sharing if content cannot be faithfully rendered.
     const token = newSigningToken();
     const expiresAt = new Date(Date.now() + LINK_LIFETIME);
