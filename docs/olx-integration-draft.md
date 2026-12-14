@@ -36,9 +36,9 @@ O complemento de apartamento, proprietários, observações internas e coordenad
 
 ## Recebimento dos leads no CRM
 
-**Ainda não está implementado nem ativo. O XML não traz os contatos de volta.**
+**Receptor implementado; ativação pendente da chave, homologação e associação da conta no Grupo OLX. O XML não traz os contatos de volta.**
 
-A documentação prevê uma segunda conexão, por webhook HTTPS, homologada pelo Grupo OLX. Ela poderá entregar os contatos gerados nos portais incluídos no contrato ao CRM. O código atual recebe Google e Meta, mas não possui receptor específico para o Grupo OLX.
+A documentação prevê uma segunda conexão, por webhook HTTPS, homologada pelo Grupo OLX. Ela poderá entregar os contatos gerados nos portais incluídos no contrato ao CRM. O receptor específico é `POST /api/olx-leads`. Sem `OLX_LEADS_SECRET_KEY`, responde HTTP 503 e não grava dados; com credencial incorreta, responde 401. A chave deve ser a emitida/confirmada pelo Grupo OLX, usando Basic Authentication com usuário `vivareal`.
 
 Fluxo proposto: OLX/ZAP/VivaReal → conexão homologada → novo lead no CRM → atendimento pela equipe.
 
@@ -54,9 +54,9 @@ Fluxo proposto: OLX/ZAP/VivaReal → conexão homologada → novo lead no CRM �
 
 O campo `leadOrigin` documentado para anúncios é `Grupo OLX`; ele não garante distinguir OLX, ZAP e VivaReal individualmente. A separação por portal precisa ser confirmada na homologação, sem inventar a origem.
 
-Cliques no WhatsApp ou visualizações de telefone não comprovam mensagem enviada ou atendimento realizado. A integração deve manter essa distinção. Para clientes já existentes, é necessário vincular com critério de correspondência seguro, preservando etapa e histórico; conflitos devem ser revisados. Não haverá mensagem automática neste trabalho.
+Cliques no WhatsApp ou visualizações de telefone não comprovam mensagem enviada ou atendimento realizado. A integração deve manter essa distinção. Novas solicitações ficam como Novo, sem modificar cadastros, etapas ou históricos anteriores. Reenvios com o mesmo originLeadId não duplicam nem sobrescrevem o atendimento. O vínculo ao cliente continua pelo fluxo existente de atendimento, que confere o telefone e recusa correspondências ambíguas. Não haverá mensagem automática neste trabalho.
 
-Antes da ativação: implementar receptor autenticado com a chave fornecida pelo Grupo OLX; testar referências, reenvios e clientes existentes; ajustar a apresentação da origem no CRM; validar no simulador oficial; solicitar homologação; então associar a entrega à conta da B&B. Nenhum teste foi gravado em produção.
+Antes da ativação: configurar em segredo a chave fornecida/confirmada pelo Grupo OLX, validar a entrega com o simulador oficial, concluir a homologação e associar a conta B&B. A validação automatizada local cobre autenticação, referência, mensagem integral, reenvios simultâneos, preservação de atendimentos, falhas de armazenamento e resumo do contato; não substitui o teste oficial de ponta a ponta. Nenhum teste foi gravado em produção.
 
 E-mail informado para relatórios e cópia de contatos: **altamirbonilhajunior2@gmail.com**. Ele complementa a entrega ao CRM, não a substitui. A atendente confirmou que integrar anúncios por XML não gera cobrança adicional. A resposta não confirma, por si só, que a conexão de leads já esteja habilitada para este CRM.
 
@@ -77,3 +77,17 @@ E-mail informado para relatórios e cópia de contatos: **altamirbonilhajunior2@
 - [Integração e homologação dos leads](https://developers.grupozap.com/webhooks/integration_leads.html)
 - [Autenticação do webhook](https://developers.grupozap.com/webhooks/security.html)
 - CEPs: https://viacep.com.br/ws/12244122/json/ ; https://viacep.com.br/ws/12240180/json/ ; https://viacep.com.br/ws/12236495/json/
+
+## Homologação do receptor de leads — 14/12/2026
+
+- Aplicação: B&B CRM.
+- Empresa: Bonilha e Brum Empreendimentos Imobiliários Ltda.
+- Perfil: Imobiliária (CRM próprio, exclusivo desta conta).
+- Endpoint: https://www.bbconsultoriaimoveis.com.br/api/olx-leads
+- E-mail corporativo informado pelo responsável: altamirbonilhajr@bbconsultoriaimobiliaria.com
+- O formulário oficial não aceita Gmail/Outlook pessoal. O Gmail já indicado pode continuar como cópia operacional, se permitido no Canal Pro.
+- A chave por CRM autentica o emissor, não identifica o anunciante. Este receptor deve ser associado exclusivamente à conta B&B; não cadastrar outros anunciantes.
+- Solicitações de anúncios usam clientListingId para a referência; se o cadastro foi removido, a referência é preservada e sinalizada para conferência, sem perder o contato. Leads de financiamento sem anúncio entram como atendimento geral.
+- Contatos apenas com e-mail são preservados; o botão WhatsApp só abre com telefone válido.
+- Nenhum webhook de mensagens, IA, email de resposta ou WhatsApp é disparado.
+- Aprovação oficial e entrega real ainda não confirmadas. Não marcar no formulário que a validação oficial passou antes de executá-la.

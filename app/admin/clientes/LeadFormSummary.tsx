@@ -12,7 +12,7 @@ export default function LeadFormSummary({ sourcePage, notes, propertyTitle, crea
   if (!summary) return null;
   return (
     <section className="my-5 min-w-0 border border-amber-500/25 bg-amber-500/[0.04] p-5">
-      <h3 className="text-sm font-semibold text-amber-400">Respostas do formulário</h3>
+      <h3 className="text-sm font-semibold text-amber-400">{summary.source === "Grupo OLX" ? "Dados do contato" : "Respostas do formulário"}</h3>
       <p className="mt-2 text-xs text-zinc-400">
         {summary.source} · Recebido em {createdAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}
       </p>

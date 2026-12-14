@@ -1,8 +1,11 @@
+import { OLX_LEADS_SOURCE_PREFIX } from "./olx-source";
+
 export type FormAnswer = { question: string; answer: string };
 
 export function leadFormSource(sourcePage: string) {
   if (sourcePage.startsWith("/google-ads/formularios/")) return "Google Ads";
   if (sourcePage.startsWith("/meta-ads/formularios/")) return "Meta Ads";
+  if (sourcePage.startsWith(OLX_LEADS_SOURCE_PREFIX)) return "Grupo OLX";
   return null;
 }
 
@@ -23,6 +26,10 @@ export function getLeadFormSummary(sourcePage: string, notes: string | null) {
   let form: string | null = null;
   const answers: FormAnswer[] = [];
   for (const line of (notes ?? "").split(/\r?\n/)) {
+    if (source === "Grupo OLX" && line.startsWith("  ") && answers.length) {
+      answers[answers.length - 1].answer += "\n" + line.slice(2);
+      continue;
+    }
     const separator = line.includes("?: ") ? line.indexOf("?: ") + 1 : line.indexOf(": ");
     if (separator < 1) continue;
     const label = line.slice(0, separator).trim();
@@ -30,7 +37,7 @@ export function getLeadFormSummary(sourcePage: string, notes: string | null) {
     if (!value) continue;
     const key = normalizedLabel(label);
     if (key === "campanha/formulario") form = value;
-    if (internalLabels.has(key) || /(?:^|_)id$/.test(key) ||
+    if (internalLabels.has(key) || (source === "Grupo OLX" && /^(originLeadId|originListingId)$/i.test(label)) || /(?:^|_)id$/.test(key) ||
         /^(?:utm_|gclid|gcl_id|google_key|consent|importacao|teste)/.test(key)) continue;
     const question = label.replaceAll("_", " ");
     // Meta choice exports can use numbered underscore-separated option labels.
