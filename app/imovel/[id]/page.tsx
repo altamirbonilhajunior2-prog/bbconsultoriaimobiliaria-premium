@@ -1253,6 +1253,9 @@ export default async function PropertyPage({
 
     "APARTAMENTO";
 
+  const isLand = currentProperty.propertyType === "TERRENO";
+  const landArea = decimalToNumber(currentProperty.landArea);
+
 
 
   const backUrl =
@@ -1835,6 +1838,18 @@ export default async function PropertyPage({
 
 
 
+            {isLand ? (
+              landArea !== null && landArea > 0 ? (
+                <div className="mt-8 border-y border-white/10 py-6">
+                  <strong className="block font-serif text-2xl font-normal">
+                    {formatArea(currentProperty.landArea)}
+                  </strong>
+                  <span className="mt-2 block text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+                    Área do terreno
+                  </span>
+                </div>
+              ) : null
+            ) : (
             <div className="mt-8 grid grid-cols-3 gap-4 border-y border-white/10 py-6">
 
               <div>
@@ -1919,9 +1934,11 @@ export default async function PropertyPage({
 
 
 
+            )}
+
             <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-5 text-sm">
 
-              {!isApartment ? (
+              {!isApartment && !isLand ? (
 
                 <div className="border-b border-white/10 pb-4">
 
@@ -1949,6 +1966,8 @@ export default async function PropertyPage({
 
 
 
+              {!isLand && (
+              <>
               <div className="border-b border-white/10 pb-4">
 
                 <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
@@ -1995,6 +2014,8 @@ export default async function PropertyPage({
 
 
 
+              </>
+              )}
               {priceVisibility.condominium && (
               <div className="border-b border-white/10 pb-4">
 
