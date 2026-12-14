@@ -1,3 +1,4 @@
+import { OLX_LEADS_SOURCE_PREFIX } from "../../../lib/leads/olx-source";
 import Link from "next/link";
 
 import { getAccessContext } from "../../../lib/admin/access";
@@ -553,6 +554,8 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                               Atendimento
                               geral B&amp;B
                             </p>
+                          ) : lead.sourcePage.startsWith(OLX_LEADS_SOURCE_PREFIX) && !lead.propertyId ? (
+                            <p className="mt-2 font-medium text-white">{lead.propertyCode} — {lead.propertyTitle}</p>
                           ) : (
                             <Link
                               href={`/imovel/${lead.propertyCode.toLowerCase()}`}
@@ -571,15 +574,14 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
 
                           <p className="mt-4 text-xs text-zinc-500">
                             Origem:{" "}
-                            {lead.sourcePage.startsWith(GOOGLE_ADS_SOURCE_PREFIX) ? "Google Ads · Formulário de interesse" : lead.sourcePage.startsWith(META_LEADS_SOURCE_PREFIX) ? "Meta Ads · Formulário de interesse" : getSourceLabel(
+                            {lead.sourcePage.startsWith(GOOGLE_ADS_SOURCE_PREFIX) ? "Google Ads · Formulário de interesse" : lead.sourcePage.startsWith(META_LEADS_SOURCE_PREFIX) ? "Meta Ads · Formulário de interesse" : lead.sourcePage.startsWith(OLX_LEADS_SOURCE_PREFIX) ? "Grupo OLX · Contato recebido" : getSourceLabel(
                               lead.utmSource,
                               lead.utmCampaign,
                             )}
                           </p>
 
                           <p className="mt-1 text-xs text-zinc-600">
-                            Autorização
-                            registrada em{" "}
+                            {lead.sourcePage.startsWith(OLX_LEADS_SOURCE_PREFIX) ? "Solicitação recebida em" : "Autorização registrada em"}{" "}
                             {formatDate(
                               lead.consentedAt,
                             )}
