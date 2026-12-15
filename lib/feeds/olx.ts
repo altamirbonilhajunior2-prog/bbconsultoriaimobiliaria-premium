@@ -1,6 +1,7 @@
 export type OlxSelection = {
   code: string; title: string; description: string; photoIds: number[]; captions: string[];
   publicationType: "STANDARD" | "PREMIUM";
+  features: string[];
   postalFallback?: { street: string; postalCode: string };
 };
 type Numeric = number | string | { toString(): string } | null;
@@ -58,7 +59,7 @@ function listing(p: OlxProperty, s: OlxSelection) {
     tag("Bedrooms", p.bedrooms), tag("Bathrooms", p.bathrooms), tag("Suites", p.suites), tag("Garage", p.parking, ' type="Parking Space"'),
     ...(fee !== null ? [tag("PropertyAdministrationFee", Math.trunc(fee), ' currency="BRL"')] : []),
     ...(tax !== null ? [tag("YearlyTax", Math.trunc(tax), ' currency="BRL"')] : []),
-    "<Features><Feature>Furnished</Feature></Features>"];
+    `<Features>${s.features.map(feature => tag("Feature", feature)).join("")}</Features>`];
   // Do not expose apartment numbers, owners, internal notes, or exact coordinates.
   const location = [tag("Country", "Brasil", ' abbreviation="BR"'), tag("State", "São Paulo", ' abbreviation="SP"'),
     tag("City", p.city), tag("Neighborhood", p.neighborhood), tag("PostalCode", postalCode(p, s))];

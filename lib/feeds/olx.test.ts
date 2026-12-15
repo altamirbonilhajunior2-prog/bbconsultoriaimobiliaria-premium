@@ -10,10 +10,10 @@ const data = (): OlxProperty[] => OLX_SELECTION.map((s, i) => ({
   condominium:450, showCondominium:true, iptu:1200, iptuPeriod:null,
   images:s.photoIds.map(id => ({ id, url:`https://example.com/${id}.jpg?a=1&b=2`, isAiGenerated:false })),
 }));
-test("exactly five approved listings, 35 ordered photos, 5 covers and one highlight", () => {
+test("exactly five approved listings, 55 ordered photos, 5 covers and one highlight", () => {
   const xml = buildOlxFeed(data(), OLX_SELECTION);
   assert.equal((xml.match(/<Listing>/g)||[]).length,5);
-  assert.equal((xml.match(/medium="image"/g)||[]).length,35);
+  assert.equal((xml.match(/medium="image"/g)||[]).length,55);
   assert.equal((xml.match(/primary="true"/g)||[]).length,5);
   assert.equal((xml.match(/<PublicationType>PREMIUM/g)||[]).length,1);
   assert.ok(xml.includes('B&amp;B'));
@@ -60,4 +60,27 @@ test("enabled feed returns XML; database or validation failures return 503 inste
   assert.equal(failed.status,503);
   const p=data();p[0].area=NaN;
   assert.equal((await serveOlxFeed(true,async()=>p,OLX_SELECTION)).status,503);
+});
+
+test("replacement removes sold listing and features match each property's inventory", () => {
+  const xml = buildOlxFeed(data(), OLX_SELECTION);
+  const ids = [...xml.matchAll(/<ListingID>(.*?)<\/ListingID>/g)].map(m => m[1]);
+  assert.deepEqual(ids, ["BBA130", "BBA084", "BBA088", "BBA054", "BBA023"]);
+  assert.ok(!xml.includes("BBA037"));
+  const replacement = xml.split("<Listing>").find(s => s.includes("<ListingID>BBA084</ListingID>"))!;
+  assert.ok(replacement.includes("<Feature>Pool</Feature>"));
+  assert.ok(!replacement.includes("<Feature>Furnished</Feature>"));
+  for (const id of ["BBA130", "BBA088", "BBA054", "BBA023"]) {
+    const listing = xml.split("<Listing>").find(s => s.includes(`<ListingID>${id}</ListingID>`))!;
+    assert.ok(listing.includes("<Feature>Furnished</Feature>"));
+  }
+  assert.ok(!xml.includes("<Address>"));
+  assert.equal((xml.match(/displayAddress="Neighborhood"/g) || []).length, 5);
+});
+
+test("feature values are XML-escaped", () => {
+  const selections = OLX_SELECTION.map(s => ({...s, features: [...s.features]}));
+  selections[0].features.push('invalid <tag> & "value"');
+  const xml = buildOlxFeed(data(), selections);
+  assert.ok(xml.includes("invalid &lt;tag&gt; &amp; &quot;value&quot;"));
 });
