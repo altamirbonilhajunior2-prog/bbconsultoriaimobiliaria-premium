@@ -129,6 +129,7 @@ model Property {
   iptuPeriod  IptuPeriod?
 
   area     Decimal? @db.Decimal(10, 2)
+  areaOptions Decimal[] @default([]) @db.Decimal(10, 2)
   landArea Decimal? @db.Decimal(10, 2)
 
   bedrooms  Int @default(0)

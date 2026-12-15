@@ -1,3 +1,4 @@
+import { formatAreaOptions } from "../../lib/property-area-options";
 import { matchesPropertyUseFilter } from "../../lib/property-use";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -723,7 +724,7 @@ export default async function AlugarPage({
             property.propertyType,
 
           area:
-            formatArea(
+            (property.propertyType !== "TERRENO" ? formatAreaOptions(property.areaOptions) : null) ?? formatArea(
               property.propertyType ===
               "TERRENO"
                 ? property.landArea

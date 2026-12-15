@@ -1,3 +1,4 @@
+import { formatAreaOptions } from "../lib/property-area-options";
 import type { Metadata } from "next";
 import Link from "next/link";
 import ConsultoriaSection from "./components/ConsultoriaSection";
@@ -151,7 +152,7 @@ export default async function Home() {
         code: true, title: true, location: true, neighborhood: true, city: true,
         opportunityProfiles: true, purpose: true, price: true, rentalPrice: true,
         priceStartingFrom: true, tag: true, highlight: true, propertyType: true,
-        area: true, landArea: true, bedrooms: true, suites: true, parking: true,
+        area: true, areaOptions: true, landArea: true, bedrooms: true, suites: true, parking: true,
         images: {
           take: 1,
           select: { url: true, isCover: true },
@@ -272,7 +273,7 @@ export default async function Home() {
             property.propertyType,
 
           area:
-            formatArea(
+            (property.propertyType !== "TERRENO" ? formatAreaOptions(property.areaOptions) : null) ?? formatArea(
               property.propertyType ===
               "TERRENO"
                 ? property.landArea

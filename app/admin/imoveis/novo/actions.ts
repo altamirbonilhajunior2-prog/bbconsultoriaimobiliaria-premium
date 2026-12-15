@@ -1,6 +1,6 @@
-
 "use server";
 
+import { parseAreaOptions, InvalidAreaOptions } from "../../../../lib/property-area-options";
 import { parseIptuPeriod, InvalidIptuPeriod } from "../../../../lib/property-iptu";
 import { priceVisibilityUpdate } from "../../../../lib/property-price-visibility";
 import { missingNewPropertyFields, missingPropertyMessage } from "../../../../lib/new-property-required-fields";
@@ -755,6 +755,7 @@ export async function createPropertyAction(
               getText(formData, "iptu"),
             ),
 
+            areaOptions: parseAreaOptions(formData.get("areaOptions")),
             area: parseDecimal(
               getText(formData, "area"),
             ),
@@ -828,7 +829,7 @@ export async function createPropertyAction(
       },
     );
   } catch (error) {
-    if (error instanceof DevelopmentSelectionError || error instanceof InvalidIptuPeriod) {
+    if (error instanceof DevelopmentSelectionError || error instanceof InvalidIptuPeriod || error instanceof InvalidAreaOptions) {
       return {
         success: false,
         message: error.message,

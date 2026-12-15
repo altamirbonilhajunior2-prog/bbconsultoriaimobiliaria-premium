@@ -970,6 +970,12 @@ export default function NovoImovelPage() {
                 />
               </label>
 
+              <label className="flex flex-col gap-2">
+                <span className={labelTitleClass}>Metragens das plantas (opcional)</span>
+                <input name="areaOptions" type="text" placeholder="Ex.: 58; 62" className={inputClass} aria-describedby="area-options-help" />
+                <span id="area-options-help" className="text-xs text-zinc-400">Para mais de uma planta, separe as metragens com ponto e vírgula. O portal mostrará cada opção em m².</span>
+              </label>
+
               {propertyType !==
               "Apartamento" ? (
                 <label className="flex flex-col gap-2">

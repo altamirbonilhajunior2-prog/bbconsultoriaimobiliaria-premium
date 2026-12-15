@@ -1,3 +1,4 @@
+import { formatAreaOptions } from "../../../../lib/property-area-options";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -471,6 +472,8 @@ export default async function EditarImovelPage({
         property.iptu,
       ),
 
+    areaOptions: property.areaOptions.map((value) => value.toString()),
+
     area:
       decimalToString(
         property.area,
@@ -638,7 +641,7 @@ export default async function EditarImovelPage({
               <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Empreendimento</p><p className="mt-1">{property.development ?? "Não informado"}</p></div>
               <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Venda</p><p className="mt-1">{formatCurrency(property.price)}</p></div>
               <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Locação</p><p className="mt-1">{formatCurrency(property.rentalPrice)}</p></div>
-              <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Área</p><p className="mt-1">{property.area ? `${property.area.toString()} m²` : "Não informada"}</p></div>
+              <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Área</p><p className="mt-1">{formatAreaOptions(property.areaOptions) ?? (property.area ? `${property.area.toString()} m²` : "Não informada")}</p></div>
               <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Dormitórios</p><p className="mt-1">{property.bedrooms}</p></div>
               <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Suítes</p><p className="mt-1">{property.suites}</p></div>
               <div><p className="text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Vagas</p><p className="mt-1">{property.parking}</p></div>
