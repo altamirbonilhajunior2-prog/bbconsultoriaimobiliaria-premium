@@ -1,3 +1,4 @@
+import { formatAreaOptions } from "../../lib/property-area-options";
 import Link from "next/link";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
@@ -167,7 +168,7 @@ export default async function LancamentosPage() {
             property.propertyType,
 
           area:
-            formatArea(
+            (property.propertyType !== "TERRENO" ? formatAreaOptions(property.areaOptions) : null) ?? formatArea(
               property.propertyType ===
               "TERRENO"
                 ? property.landArea

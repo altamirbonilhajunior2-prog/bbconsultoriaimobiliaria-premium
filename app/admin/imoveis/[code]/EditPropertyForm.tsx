@@ -195,6 +195,7 @@ type EditableProperty = {
 
 
   area: string | null;
+  areaOptions: string[];
 
   landArea: string | null;
 
@@ -1915,6 +1916,11 @@ export default function EditPropertyForm({
             </Field>
 
 
+
+            <Field label="Metragens das plantas (opcional)">
+              <input name="areaOptions" defaultValue={property.areaOptions.join("; ")} placeholder="Ex.: 58; 62" className={inputClass} aria-describedby="area-options-help" />
+              <span id="area-options-help" className="text-xs font-normal normal-case tracking-normal text-zinc-400">Para mais de uma planta, separe as metragens com ponto e vírgula. O portal mostrará cada opção em m².</span>
+            </Field>
 
             {propertyType !==
 

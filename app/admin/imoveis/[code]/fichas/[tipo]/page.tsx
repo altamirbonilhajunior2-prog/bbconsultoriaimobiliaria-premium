@@ -1,3 +1,4 @@
+import { formatAreaOptions } from "../../../../../../lib/property-area-options";
 import { iptuLabel } from "../../../../../../lib/property-iptu";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -1778,8 +1779,8 @@ export default async function PrintableSheetPage({
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 [
-                  "Área útil",
-                  formatArea(
+                  property.areaOptions.length > 1 ? "Plantas disponíveis" : "Área útil",
+                  formatAreaOptions(property.areaOptions) ?? formatArea(
                     property.area,
                   ),
                 ],

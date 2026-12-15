@@ -1,3 +1,4 @@
+import { formatAreaOptions } from "../../../lib/property-area-options";
 import { iptuLabel } from "../../../lib/property-iptu";
 import { propertyContactCopy } from "../../../lib/property-contact";
 import { similarPropertyWhere, closestSimilarProperties } from "../../../lib/similar-properties";
@@ -1106,7 +1107,7 @@ export default async function PropertyPage({
     select: {
       code: true, title: true, neighborhood: true, city: true, state: true, location: true,
       price: true, rentalPrice: true, opportunityProfiles: true, tag: true, highlight: true,
-      propertyType: true, area: true, landArea: true, bedrooms: true, suites: true, parking: true,
+      propertyType: true, area: true, areaOptions: true, landArea: true, bedrooms: true, suites: true, parking: true,
       images: { take: 1, select: { url: true, isCover: true }, orderBy: [{ isCover: "desc" }, { position: "asc" }, { id: "asc" }] },
     },
   }) : [];
@@ -1685,7 +1686,7 @@ export default async function PropertyPage({
 
           area:
 
-            formatArea(
+            (item.propertyType !== "TERRENO" ? formatAreaOptions(item.areaOptions) : null) ?? formatArea(
 
               item.propertyType ===
 
@@ -1856,11 +1857,7 @@ export default async function PropertyPage({
 
                 <strong className="block font-serif text-2xl font-normal">
 
-                  {formatArea(
-
-                    currentProperty.area,
-
-                  )}
+                  {formatAreaOptions(currentProperty.areaOptions) ?? formatArea(currentProperty.area)}
 
                 </strong>
 
@@ -1868,7 +1865,7 @@ export default async function PropertyPage({
 
                 <span className="mt-2 block text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-500">
 
-                  Área
+                  {currentProperty.areaOptions.length > 1 ? "Plantas disponíveis" : "Área"}
 
                 </span>
 
