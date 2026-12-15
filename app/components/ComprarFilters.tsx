@@ -5,7 +5,7 @@ import PropertySearch from "./PropertySearch";
 export default function ComprarFilters() {
   return (
     <PropertySearch
-      showPurpose={false}
+      showPurpose
       defaultPurpose="Venda"
     />
   );
