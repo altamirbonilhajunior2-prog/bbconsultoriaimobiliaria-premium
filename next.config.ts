@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
+        hostname: "www.bbconsultoriaimoveis.com.br",
+        port: "",
+        pathname: "/belle-mont/**",
+        search: "",
+      },
+      {
+        protocol: "https",
         hostname: "**.public.blob.vercel-storage.com",
       },
     ],
