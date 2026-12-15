@@ -792,7 +792,7 @@ export default async function AlugarPage({
         }
       >
         <PropertySearch
-          showPurpose={false}
+          showPurpose
           defaultPurpose="Locação"
         />
       </Suspense>
