@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "../../generated/prisma/client";
-import { BELLE_MONT_INTEREST } from "./belle-mont";
+import { BELLE_MONT_INTEREST, BELLE_MONT_PROPERTY_CODE } from "./belle-mont";
 
 export const META_LEADS_SOURCE_PREFIX = "/meta-ads/formularios/";
 export type MetaForm = { label: string; propertyCode: string; interestTitle?: string };
@@ -30,7 +30,7 @@ export function metaConfig(env: Record<string, string | undefined>): MetaConfig 
     for (const key of ["META_BELLE_MONT_FORM_ID", "META_BELLE_MONT_QUALIFIED_FORM_ID", "META_BELLE_MONT_DUPLEX_FORM_ID", "META_BELLE_MONT_INFORMATION_FORM_ID"]) {
       const belleMontId = metaId(env[key]?.trim());
       if (belleMontId && !forms[belleMontId]) {
-        forms[belleMontId] = { label: BELLE_MONT_INTEREST, propertyCode: "GERAL", interestTitle: BELLE_MONT_INTEREST };
+        forms[belleMontId] = { label: BELLE_MONT_INTEREST, propertyCode: BELLE_MONT_PROPERTY_CODE, interestTitle: BELLE_MONT_INTEREST };
       }
     }
     for (const key of ["META_ALTA_VISTA_FORM_ID", "META_ALTA_VISTA_UPDATED_FORM_ID"]) {
