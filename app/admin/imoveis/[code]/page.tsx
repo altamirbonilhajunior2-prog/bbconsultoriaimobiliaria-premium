@@ -7,6 +7,7 @@ import { getAccessContext } from "../../../../lib/admin/access";
 import EditPropertyForm from "./EditPropertyForm";
 import ImageManager from "./ImageManager";
 import PublicationControl from "./PublicationControl";
+import PropertyShareLink from "./PropertyShareLink";
 import DeleteVisitButton from "./DeleteVisitButton";
 import DeleteProposalButton from "./DeleteProposalButton";
 import DeletePropertyButton from "./DeletePropertyButton";
@@ -561,6 +562,8 @@ export default async function EditarImovelPage({
               ? "Edite os dados administrativos e comerciais do imóvel. As alterações serão gravadas diretamente no banco de dados."
               : "Consulta comercial do imóvel. Dados do proprietário e informações internas da captação permanecem restritos ao captador responsável, co-captador e administradores."}
           </p>
+
+          <PropertyShareLink code={property.code} title={property.title} published={property.published} />
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
