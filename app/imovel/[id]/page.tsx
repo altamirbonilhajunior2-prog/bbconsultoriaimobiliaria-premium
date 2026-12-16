@@ -3,6 +3,7 @@ import { iptuLabel } from "../../../lib/property-iptu";
 import { propertyContactCopy } from "../../../lib/property-contact";
 import { similarPropertyWhere, closestSimilarProperties } from "../../../lib/similar-properties";
 import { propertyUseLabels } from "../../../lib/property-use";
+import { auth } from "../../../auth";
 
 import Link from "next/link";
 import { publicPriceVisibility } from "../../../lib/property-price-visibility";
@@ -724,7 +725,8 @@ export default async function PropertyPage({
 }: PropertyPageProps) {
 
   const { id } = await params;
-  const fromCRM = (await searchParams).origem === "crm";
+  const session = await auth();
+  const fromCRM = (await searchParams).origem === "crm" || ["ADMIN", "CAPTADOR"].includes(session?.user?.role ?? "");
 
 
 
@@ -1756,11 +1758,11 @@ export default async function PropertyPage({
 
             href={fromCRM ? "/admin/imoveis" : backUrl}
 
-            className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400 transition hover:text-amber-300"
+            className={fromCRM ? "inline-flex min-h-12 items-center justify-center border border-amber-500 px-5 text-xs font-bold text-amber-300 transition hover:bg-amber-500 hover:text-black" : "text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400 transition hover:text-amber-300"}
 
           >
 
-            {fromCRM ? "← Voltar para o administrativo" : "← Voltar para imóveis"}
+            {fromCRM ? "← Voltar para a administração" : "← Voltar para imóveis"}
 
           </Link>
 
