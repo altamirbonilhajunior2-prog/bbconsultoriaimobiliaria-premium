@@ -19,6 +19,7 @@ import PropertyCard from "../../components/PropertyCard";
 
 import PropertyLeadExperience from "../../components/PropertyLeadExperience";
 import PropertyContactButton from "../../components/PropertyContactButton";
+import PublicPropertyShare from "../../components/PublicPropertyShare";
 
 import TrackedWhatsAppLink from "../../components/TrackedWhatsAppLink";
 
@@ -49,6 +50,7 @@ export const dynamic = "force-dynamic";
 
 
 type PropertyPageProps = {
+  searchParams: Promise<{ origem?: string | string[] }>;
 
   params: Promise<{
 
@@ -717,10 +719,12 @@ export async function generateMetadata({
 export default async function PropertyPage({
 
   params,
+  searchParams,
 
 }: PropertyPageProps) {
 
   const { id } = await params;
+  const fromCRM = (await searchParams).origem === "crm";
 
 
 
@@ -1750,13 +1754,13 @@ export default async function PropertyPage({
 
           <Link
 
-            href={backUrl}
+            href={fromCRM ? "/admin/imoveis" : backUrl}
 
             className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400 transition hover:text-amber-300"
 
           >
 
-            ← Voltar para imóveis
+            {fromCRM ? "← Voltar para o administrativo" : "← Voltar para imóveis"}
 
           </Link>
 
@@ -1822,6 +1826,8 @@ export default async function PropertyPage({
               {currentProperty.title}
 
             </h1>
+
+            <PublicPropertyShare code={currentProperty.code} title={currentProperty.title} />
 
             {currentProperty.propertyUse && (
               <p className="mt-4 text-sm text-amber-400">

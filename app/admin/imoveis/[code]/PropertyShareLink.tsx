@@ -36,7 +36,7 @@ export default function PropertyShareLink({ code, title, published }: Props) {
             <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center border border-emerald-500/40 px-5 text-xs font-bold text-emerald-300 transition hover:border-emerald-400">
               Compartilhar no WhatsApp
             </a>
-            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center border border-white/20 px-5 text-xs font-semibold text-white transition hover:border-amber-400">
+            <a href={`${url}?origem=crm`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center border border-white/20 px-5 text-xs font-semibold text-white transition hover:border-amber-400">
               Ver página do imóvel
             </a>
           </div>
