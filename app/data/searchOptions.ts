@@ -18,6 +18,11 @@ export const propertyTypes = {
     "Studio",
     "Duplex",
     "Cobertura",
+    "Cobertura Linear",
+    "Cobertura Duplex",
+    "Cobertura Triplex",
+    "Cobertura Top House (Invertida)",
+    "Cobertura Penthouse",
   ],
 
   "Prédio": ["Residencial"],
