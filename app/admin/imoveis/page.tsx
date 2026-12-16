@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/prisma";
-import { matchesAdminPropertySearch } from "../../../lib/admin/property-search";
+import { matchesAdminPropertyFilters, readPropertyFilters } from "../../../lib/admin/property-filters";
+import PropertyFilters from "./PropertyFilters";
 
 export const dynamic = "force-dynamic";
 
@@ -243,10 +244,11 @@ function comparePropertyCodes(
 }
 
 export default async function AdminImoveisPage({ searchParams }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const query = (Array.isArray(params.q) ? params.q[0] : params.q ?? "").trim().slice(0, 180);
+  const filters = readPropertyFilters(params);
+  const hasFilters = Object.values(filters).some(Boolean);
   const properties =
     await prisma.property.findMany({
       select: {
@@ -265,6 +267,13 @@ export default async function AdminImoveisPage({ searchParams }: {
         price: true,
         priceStartingFrom: true,
         rentalPrice: true,
+        state: true,
+        propertyUse: true,
+        opportunityProfiles: true,
+        bedrooms: true,
+        area: true,
+        areaOptions: true,
+        landArea: true,
       },
     });
 
@@ -276,7 +285,7 @@ export default async function AdminImoveisPage({ searchParams }: {
       ),
   );
 
-  const filteredProperties = properties.filter(property => matchesAdminPropertySearch(property, query));
+  const filteredProperties = properties.filter(property => matchesAdminPropertyFilters(property, filters));
 
   const totalAvailable =
     properties.filter(
@@ -331,15 +340,7 @@ export default async function AdminImoveisPage({ searchParams }: {
           </Link>
         </div>
 
-        <form action="/admin/imoveis" method="get" role="search" className="mt-8 border border-amber-500/20 bg-[#0b0b0b] p-5">
-          <label htmlFor="property-search" className="block text-sm font-semibold text-amber-400">Buscar imóvel por referência ou título</label>
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <input id="property-search" key={query} name="q" type="search" defaultValue={query} maxLength={180} placeholder="Ex.: BBA023, BBA 023 ou nome do condomínio" className="min-h-12 min-w-0 flex-1 rounded border border-white/20 bg-[#111] px-4 text-sm text-white outline-none focus:border-amber-500" />
-            <button type="submit" className="min-h-12 rounded bg-amber-500 px-6 text-sm font-bold text-black hover:bg-amber-400">Buscar</button>
-            {query && <Link href="/admin/imoveis" className="inline-flex min-h-12 items-center justify-center px-3 text-sm text-zinc-300 underline">Limpar busca</Link>}
-          </div>
-          <p className="mt-3 text-xs text-zinc-400">Exibindo {filteredProperties.length} de {properties.length} imóveis{query ? ` para “${query}”` : ""}. Os indicadores abaixo mostram o total do cadastro.</p>
-        </form>
+        <PropertyFilters key={JSON.stringify(filters)} initial={filters} properties={properties.map(({ state, city, neighborhood, development, propertyType, category }) => ({ state, city, neighborhood, development, propertyType, category }))} count={filteredProperties.length} total={properties.length} />
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="border border-white/10 bg-[#0b0b0b] p-6">
@@ -579,18 +580,18 @@ export default async function AdminImoveisPage({ searchParams }: {
           ) : (
             <div className="bg-[#080808] px-6 py-16 text-center">
               <h2 className="font-serif text-3xl">
-                {query ? "Nenhum imóvel encontrado." : "Nenhum imóvel cadastrado."}
+                {hasFilters ? "Nenhum imóvel encontrado." : "Nenhum imóvel cadastrado."}
               </h2>
 
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-zinc-500">
-                {query ? "Confira a referência ou tente outra palavra do título ou do condomínio." : "O banco de dados está vazio. Cadastre o primeiro imóvel para iniciar a gestão pelo Portal B&B."}
+                {hasFilters ? "Nenhum imóvel corresponde aos filtros selecionados. Ajuste a pesquisa ou limpe os filtros para ver todos." : "O banco de dados está vazio. Cadastre o primeiro imóvel para iniciar a gestão pelo Portal B&B."}
               </p>
 
               <Link
-                href={query ? "/admin/imoveis" : "/admin/imoveis/novo"}
+                href={hasFilters ? "/admin/imoveis" : "/admin/imoveis/novo"}
                 className="mt-7 inline-flex min-h-14 items-center justify-center bg-amber-500 px-7 text-xs font-bold uppercase tracking-[0.16em] text-black"
               >
-                {query ? "Ver todos os imóveis" : "Cadastrar primeiro imóvel"}
+                {hasFilters ? "Ver todos os imóveis" : "Cadastrar primeiro imóvel"}
               </Link>
             </div>
           )}
