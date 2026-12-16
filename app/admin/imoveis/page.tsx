@@ -553,7 +553,7 @@ export default async function AdminImoveisPage({ searchParams }: {
                       <div className="flex gap-3 lg:justify-end">
                         {property.published ? (
                           <Link
-                            href={`/imovel/${property.code.toLowerCase()}`}
+                            href={`/imovel/${property.code.toLowerCase()}?origem=crm`}
                             className="inline-flex h-10 items-center justify-center border border-white/15 px-4 text-[9px] font-bold uppercase tracking-[0.14em] text-zinc-300 transition hover:border-amber-500 hover:text-amber-400"
                           >
                             Ver
