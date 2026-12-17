@@ -37,7 +37,7 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
   const firstName = clean(name).split(" ")[0];
   const consultant = clean(context.consultantName ?? "");
   const introduction = /\b(?:bonilha|altamir)\b/i.test(consultant)
-    ? "Sou Bonilha, consultor da B&B Consultoria Imobiliária."
+    ? "Sou o Bonilha, da B&B Consultoria Imobiliária."
     : consultant
       ? `Sou ${consultant.split(" ")[0]}, da B&B Consultoria Imobiliária.`
       : "Aqui é da B&B Consultoria Imobiliária.";
@@ -49,7 +49,8 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
     for (const { question, answer } of summary.answers) {
       const q = normalize(question).replaceAll("_", " ");
       let key = "";
-      if (/comprar ou alugar|compra ou locacao/.test(q)) key = "transaction";
+      if (/como.*prefere.*continuar|interesse.*(?:residencia|imovel)/.test(q)) key = "continuation";
+      else if (/comprar ou alugar|compra ou locacao/.test(q)) key = "transaction";
       else if (/finalidade|morar ou investir|moradia ou investimento/.test(q)) key = "purpose";
       else if (/prazo|momento.*busca|quando.*(?:compra|comprar|mudar)/.test(q)) key = "timing";
       else if (/renda|salario|cpf|entrada|pagamento|financiamento/.test(q)) continue;
@@ -71,11 +72,13 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
   const paragraphs = [opening];
   if (property) {
     const title = clean(context.propertyTitle ?? "");
+    const houseLocation = title.match(/^Casa (?:à venda(?: ou para locação)?|para locação) (.+)$/i)?.[1];
     const interest = code === "BBA109"
       ? "no Alta Vista, no Urbanova"
       : code === "BBA137"
         ? "no Belle Mont, em Campos do Jordão"
-        : title && title.length <= 180 ? `em ${title} (${code})` : `no imóvel ${code}`;
+        : houseLocation && title.length <= 180 ? `na casa ${houseLocation}`
+          : title && title.length <= 180 ? `em ${title} (${code})` : `no imóvel ${code}`;
     paragraphs.push(`Vi seu interesse ${interest}${purposeText ? `, ${purposeText}` : ""}.`);
   } else if (rent || buy || purposeText) {
     paragraphs.push(`Vi que você procura um imóvel${rent ? " para alugar" : buy ? " para comprar" : ""}${purposeText ? `, ${purposeText}` : ""}.`);
@@ -100,13 +103,20 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
   if (property) {
     const link = `https://www.bbconsultoriaimoveis.com.br/imovel/${encodeURIComponent(code.toLowerCase())}`;
     paragraphs.push(`Separei o link para você conhecer as fotos e os detalhes${code === "BBA109" || code === "BBA137" ? " dos apartamentos" : " do imóvel"}:\n${link}`);
-    paragraphs.push(code === "BBA137"
+    const continuation = normalize(fields.continuation ?? "");
+    const wantsInformation = /informa|conversar|consultor/.test(continuation);
+    const wantsVisit = !wantsInformation && /visita/.test(continuation) && !/nao|antes/.test(continuation);
+    paragraphs.push(wantsVisit
+      ? "Vi que você gostaria de agendar uma visita. Qual dia e horário ficam melhores para você?"
+      : wantsInformation
+        ? "Vi que você prefere receber mais informações por aqui. Tem algum detalhe que gostaria de saber primeiro?"
+        : code === "BBA137"
       ? "Gostaria que eu te enviasse mais informações e as plantas dos apartamentos para você conhecer melhor?"
       : rent
         ? "Quer que eu te passe também mais informações e as condições de locação por aqui?"
         : code === "BBA109"
           ? "Quer que eu te passe também as opções disponíveis e as condições de compra por aqui?"
-          : `Quer que eu te passe também mais informações e as condições${buy ? " de compra" : " desse imóvel"} por aqui?`);
+          : `Gostaria de mais informações sobre o imóvel e as condições${buy || /à venda/i.test(context.propertyTitle ?? "") ? " de compra" : " disponíveis"}, ou prefere agendar uma visita?`);
   }
   else if (!details.length && !rent && !buy && !purposeText) paragraphs.push("Recebemos seu contato e gostaria de saber um pouco mais sobre o imóvel que você procura. Me conta por aqui?");
   else if (!fields.budget) paragraphs.push(rent ? "Qual faixa de aluguel você tem em mente? Assim consigo buscar opções que façam sentido para você." : "Qual faixa de valor você tem em mente? Assim consigo buscar opções que façam sentido para você.");
