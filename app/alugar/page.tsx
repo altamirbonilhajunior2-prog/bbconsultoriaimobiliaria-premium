@@ -1,3 +1,4 @@
+import { matchesAdvancedFilters, readAdvancedFilters, hasAdvancedFilters } from "../../lib/property-advanced-filters";
 import { formatAreaOptions } from "../../lib/property-area-options";
 import { matchesPropertyUseFilter } from "../../lib/property-use";
 import type { Metadata } from "next";
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
 
 type AlugarPageProps = {
   searchParams: Promise<{
+    [key: string]: string | string[] | undefined;
     finalidade?: string | string[];
     estado?: string | string[];
     cidade?: string | string[];
@@ -185,6 +187,7 @@ function matchesBedroomFilter(
   propertyBedrooms: number,
   selectedBedrooms: string,
 ) {
+  if (/^[1-9]\d*\+$/.test(selectedBedrooms)) return propertyBedrooms >= Number.parseInt(selectedBedrooms, 10);
   const normalized =
     normalizeText(
       selectedBedrooms,
@@ -480,7 +483,9 @@ export default async function AlugarPage({
       ],
     );
 
+  const advancedFilters = readAdvancedFilters(params);
   const hasActiveFilters =
+    hasAdvancedFilters(advancedFilters) ||
     Boolean(propertyUse) ||
     hasStateFilter ||
     hasCityFilter ||
@@ -496,6 +501,7 @@ export default async function AlugarPage({
     await prisma.property.findMany({
       where: {
         published: true,
+        status: "DISPONIVEL",
 
         purpose: {
           in: [
@@ -540,6 +546,7 @@ export default async function AlugarPage({
   const filteredProperties =
     databaseProperties.filter(
       (property) => {
+        if (!matchesAdvancedFilters(property, advancedFilters)) return false;
         if (
           hasStateFilter &&
           state &&

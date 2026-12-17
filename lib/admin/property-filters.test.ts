@@ -21,11 +21,12 @@ test("faixa de preço inclui limites, não trata sob consulta como zero e rejeit
   assert.equal(matches(apartment, filters({ valorMin: "900000", valorMax: "800000" })), false);
   assert.equal(matches(apartment, filters({ valorMax: "abc" })), false);
 });
-test("metragem inclui plantas alternativas e usa terreno em imóveis rurais", () => {
+test("metragem inclui plantas alternativas e separa construção de terreno rural", () => {
   assert.equal(matches(apartment, filters({ areaMin: "60", areaMax: "65" })), true);
   const rural = { ...apartment, propertyType: "RURAL", category: "Chácara", area: 200, areaOptions: [], landArea: 5000 };
-  assert.equal(matches(rural, filters({ areaMin: "4000", areaMax: "6000" })), true);
-  assert.equal(matches(rural, filters({ areaMax: "300" })), false);
+  assert.equal(matches(rural, filters({ terrenoMin: "4000", terrenoMax: "6000" })), true);
+  assert.equal(matches(rural, filters({ areaMax: "300" })), true);
+  assert.equal(matches(rural, filters({ terrenoMax: "300" })), false);
 });
 test("cadastros não publicados e vendidos continuam pesquisáveis sem filtro", () => {
   const archived = { ...apartment, status: "VENDIDO", published: false, bedrooms: 5, highlight: true };
@@ -36,4 +37,17 @@ test("cadastros não publicados e vendidos continuam pesquisáveis sem filtro", 
 test("opções são deduplicadas e ordenadas em português; parâmetros repetidos são seguros", () => {
   assert.deepEqual(sortedFilterOptions(["Urbanova", "Água Branca", "Centro", "centro", "", null]), ["Água Branca", "centro", "Urbanova"]);
   assert.equal(filters({ tipo: ["CASA", "APARTAMENTO"] }).tipo, "CASA");
+});
+
+test("corretor considera responsável e corresponsável sem misturar outros cadastros", () => {
+  const assigned = { ...apartment, captor: { id: 1, name: "Exemplo A" }, coCaptor: { id: 2, name: "Exemplo B" } };
+  assert.equal(matches(assigned, filters({ corretor: "1" })), true);
+  assert.equal(matches(assigned, filters({ corretor: "2" })), true);
+  assert.equal(matches(assigned, filters({ corretor: "3" })), false);
+  assert.equal(matches(apartment, filters({ corretor: "1" })), false);
+});
+test("dormitórios mínimos e filtros avançados são combinados no CRM", () => {
+  const detailed = { ...apartment, parking: 2, suites: 1, bathrooms: 2, features: ["Piscina", "Mobiliado"] };
+  assert.equal(matches(detailed, filters({ dormitorios: "1+", vagasMin: "2", mobilia: "mobiliado", caracteristicas: "piscina" })), true);
+  assert.equal(matches(detailed, filters({ dormitorios: "3+", vagasMin: "2" })), false);
 });
