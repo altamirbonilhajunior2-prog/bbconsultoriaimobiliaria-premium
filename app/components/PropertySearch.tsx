@@ -1,6 +1,7 @@
 "use client";
 
 import { propertyUseLabels } from "../../lib/property-use";
+import { normalizePropertyReference } from "../../lib/property-reference";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -140,6 +141,11 @@ export default function PropertySearch({
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [reference, setReference] = useState(searchParams.get("referencia") || "");
+
+  useEffect(() => {
+    setReference(searchParams.get("referencia") || "");
+  }, [searchParams]);
 
   const initialCategory =
     searchParams.get("categoria") ||
@@ -782,6 +788,12 @@ export default function PropertySearch({
   }
 
   function handleSearch() {
+    const normalizedReference = normalizePropertyReference(reference);
+    if (normalizedReference) {
+      router.push(`/buscar?${new URLSearchParams({ referencia: normalizedReference })}`);
+      return;
+    }
+
     const params =
       new URLSearchParams();
 
@@ -1343,6 +1355,35 @@ export default function PropertySearch({
               </select>
             </label></>);
 
+  const referenceField = (
+    <label className="flex min-w-0 flex-col gap-2">
+      <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">
+        Código / referência do imóvel
+      </span>
+      <input
+        type="text"
+        name="referencia"
+        value={reference}
+        onChange={(event) => setReference(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            handleSearch();
+          }
+        }}
+        placeholder="Ex.: BBA109"
+        maxLength={60}
+        autoCapitalize="characters"
+        spellCheck={false}
+        aria-describedby="property-reference-hint"
+        className="h-14 w-full border border-white/10 bg-[#111111] px-4 text-sm text-white outline-none placeholder:text-zinc-500 transition focus:border-amber-500"
+      />
+      <span id="property-reference-hint" className="text-xs leading-5 text-zinc-400">
+        Com a referência, buscamos diretamente o imóvel, independentemente dos outros filtros.
+      </span>
+    </label>
+  );
+
   if (compact) {
     return (
       <section aria-label="Pesquisar imóveis" className="border-b border-white/10 bg-black">
@@ -1357,6 +1398,7 @@ export default function PropertySearch({
             {showMoreFilters ? 'Menos filtros −' : 'Mais filtros +'}
           </button>
           <div id="home-more-filters" className={showMoreFilters ? 'mt-3 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2 lg:grid-cols-4' : 'hidden'}>
+            {referenceField}
             {stateField}
             {neighborhoodField}
             {developmentField}
@@ -1377,6 +1419,7 @@ export default function PropertySearch({
       <section className="border-b border-white/10 bg-black">
         <div className="mx-auto max-w-[1720px] px-6 py-8 lg:px-10 xl:px-12">
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+            {referenceField}
             {purposeField}
             {profileField}
             {stateField}
