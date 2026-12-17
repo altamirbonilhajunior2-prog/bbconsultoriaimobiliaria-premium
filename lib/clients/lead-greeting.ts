@@ -50,7 +50,7 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
       const q = normalize(question).replaceAll("_", " ");
       let key = "";
       if (/comprar ou alugar|compra ou locacao/.test(q)) key = "transaction";
-      else if (/finalidade|morar ou investir/.test(q)) key = "purpose";
+      else if (/finalidade|morar ou investir|moradia ou investimento/.test(q)) key = "purpose";
       else if (/prazo|momento.*busca|quando.*(?:compra|comprar|mudar)/.test(q)) key = "timing";
       else if (/renda|salario|cpf|entrada|pagamento|financiamento/.test(q)) continue;
       else if (/faixa.*(?:preco|valor|investimento)|orcamento/.test(q)) key = "budget";
@@ -66,25 +66,48 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
   const buy = /^(?:comprar|compra|venda)$/.test(transaction);
   const purpose = normalize(fields.purpose ?? "");
   const purposeText = /^(?:moradia|morar)$/.test(purpose) ? "para morar" : /^(?:investimento|investir)$/.test(purpose) ? "para investir" : "";
-  const code = clean(context.propertyCode ?? "");
+  const code = clean(context.propertyCode ?? "").toUpperCase();
   const property = code && code !== "GERAL" && /^[A-Z0-9_-]{1,30}$/i.test(code);
   const paragraphs = [opening];
   if (property) {
     const title = clean(context.propertyTitle ?? "");
-    paragraphs.push(`Recebemos seu interesse ${title && title.length <= 180 ? `em ${title} (${code})` : `no imóvel ${code}`}${purposeText ? `, ${purposeText}` : ""}.`);
+    const interest = code === "BBA109"
+      ? "no Alta Vista, no Urbanova"
+      : code === "BBA137"
+        ? "no Belle Mont, em Campos do Jordão"
+        : title && title.length <= 180 ? `em ${title} (${code})` : `no imóvel ${code}`;
+    paragraphs.push(`Vi seu interesse ${interest}${purposeText ? `, ${purposeText}` : ""}.`);
   } else if (rent || buy || purposeText) {
     paragraphs.push(`Vi que você procura um imóvel${rent ? " para alugar" : buy ? " para comprar" : ""}${purposeText ? `, ${purposeText}` : ""}.`);
   }
+  const timing = normalize(fields.timing ?? "");
+  const timingText = !fields.timing ? "" : property && /em breve/.test(timing)
+    ? `Vi também que você pretende ${rent ? "alugar" : /comprar/.test(timing) || buy ? "comprar" : "encontrar seu imóvel"} em breve.`
+    : property && /proximos meses/.test(timing)
+      ? "Vi também que você está se planejando para os próximos meses."
+      : property && /conhecendo.*opcoes/.test(timing)
+        ? "Vi que você ainda está conhecendo as opções."
+        : `Sobre o prazo, você comentou: ${fields.timing.replace(/[.!?]+$/, "")}.`;
   const details = [
     fields.profile && `Você indicou este perfil: ${fields.profile.replace(/[.!?]+$/, "")}.`,
     fields.rooms && `Sobre dormitórios e características: ${fields.rooms.replace(/[.!?]+$/, "")}.`,
     fields.location && `Sua preferência de localização é ${fields.location.replace(/[.!?]+$/, "")}.`,
     fields.budget && `A faixa de valor que você informou é ${fields.budget.replace(/[.!?]+$/, "")}.`,
-    fields.timing && `Sobre o prazo, você comentou: ${fields.timing.replace(/[.!?]+$/, "")}.`,
+    timingText,
   ].filter(Boolean);
   if (details.length) paragraphs.push(details.join(" "));
   // Ask for a genuinely missing detail; never repeat a completed field.
-  if (property) paragraphs.push("Gostaria de receber mais informações e as condições desse imóvel por aqui?");
+  if (property) {
+    const link = `https://www.bbconsultoriaimoveis.com.br/imovel/${encodeURIComponent(code.toLowerCase())}`;
+    paragraphs.push(`Separei o link para você conhecer as fotos e os detalhes${code === "BBA109" || code === "BBA137" ? " dos apartamentos" : " do imóvel"}:\n${link}`);
+    paragraphs.push(code === "BBA137"
+      ? "Gostaria que eu te enviasse mais informações e as plantas dos apartamentos para você conhecer melhor?"
+      : rent
+        ? "Quer que eu te passe também mais informações e as condições de locação por aqui?"
+        : code === "BBA109"
+          ? "Quer que eu te passe também as opções disponíveis e as condições de compra por aqui?"
+          : `Quer que eu te passe também mais informações e as condições${buy ? " de compra" : " desse imóvel"} por aqui?`);
+  }
   else if (!details.length && !rent && !buy && !purposeText) paragraphs.push("Recebemos seu contato e gostaria de saber um pouco mais sobre o imóvel que você procura. Me conta por aqui?");
   else if (!fields.budget) paragraphs.push(rent ? "Qual faixa de aluguel você tem em mente? Assim consigo buscar opções que façam sentido para você." : "Qual faixa de valor você tem em mente? Assim consigo buscar opções que façam sentido para você.");
   else if (!fields.location && !/cidade|bairro|localizacao/.test(normalize(summary?.answers.find(item => preference(item.answer) === fields.profile)?.question ?? ""))) paragraphs.push("Tem algum bairro ou região de preferência?");
