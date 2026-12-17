@@ -24,7 +24,7 @@ test("locação usa respostas, pergunta só orçamento ausente e não inclui not
   const before = JSON.stringify(context);
   const message = leadGreeting("Nilda Cordeiro", context, afternoon);
   assert.match(message, /Olá, Nilda! Boa tarde/);
-  assert.match(message, /Sou Bonilha, consultor/);
+  assert.match(message, /Sou o Bonilha, da B&B/);
   assert.match(message, /para alugar, para morar/);
   assert.match(message, /Jardim das Indústrias/);
   assert.match(message, /90 m²/);
@@ -55,7 +55,8 @@ test("imóvel específico usa referência e não inventa preço ou característi
     propertyCode: "BBA999", propertyTitle: "Duplex de exemplo",
   }, afternoon);
   assert.match(message, /Duplex de exemplo \(BBA999\)/);
-  assert.match(message, /Gostaria de receber mais informações/);
+  assert.match(message, /Gostaria de mais informações/);
+  assert.match(message, /https:\/\/www\.bbconsultoriaimoveis\.com\.br\/imovel\/bba999/);
   assert.doesNotMatch(message, /R\$|58|62|disponível|quartos/);
 });
 
@@ -83,4 +84,69 @@ test("quando localização e valor constam no perfil não repete perguntas", () 
   const message = leadGreeting("Ana", { ...context, notes: context.notes + "\nQual faixa de preço você procura?: Até R$ 3 mil" }, afternoon);
   assert.match(message, /Posso buscar algumas opções/);
   assert.doesNotMatch(message, /Qual faixa|Tem algum bairro/);
+});
+
+test("Alta Vista reconhece finalidade e prazo da Meta e inclui apenas o link público", () => {
+  const message = leadGreeting("David Chagas", {
+    sourcePage: "/meta-ads/formularios/test", consultantName: "Bonilha",
+    propertyCode: "BBA109", propertyTitle: "Apartamentos à venda no Residencial Alta Vista",
+    notes: "Você busca o imóvel para moradia ou investimento?: moradia\nComo você prefere continuar?: receber_informações\nEm que momento está sua busca?: quero_comprar_em_breve\nE-mail: contato@example.test\nObservações: nota interna",
+  }, afternoon);
+  assert.match(message, /Olá, David! Boa tarde/);
+  assert.match(message, /no Alta Vista, no Urbanova, para morar/);
+  assert.match(message, /pretende comprar em breve/);
+  assert.match(message, /fotos e os detalhes dos apartamentos:\nhttps:\/\/www\.bbconsultoriaimoveis\.com\.br\/imovel\/bba109/);
+  assert.match(message, /prefere receber mais informações por aqui/);
+  assert.doesNotMatch(message, /prefere agendar|Quer que eu te passe/);
+  assert.doesNotMatch(message, /example|interna|receber_informa|origem=crm|\/admin/);
+  const href = new URL(clientWhatsAppUrl("David", "21999990000", false, message)!);
+  assert.equal(href.searchParams.get("text"), message);
+});
+
+test("Belle Mont oferece informações e plantas com link do duplex sem inventar finalidade", () => {
+  const message = leadGreeting("Gabrielle", {
+    sourcePage: "/meta-ads/formularios/test", notes: null, consultantName: "Bonilha",
+    propertyCode: "bba137", propertyTitle: "Belle Mont",
+  }, afternoon);
+  assert.match(message, /no Belle Mont, em Campos do Jordão/);
+  assert.match(message, /imovel\/bba137/);
+  assert.match(message, /mais informações e as plantas dos apartamentos para você conhecer melhor/);
+  assert.doesNotMatch(message, /para morar|para investir|R\$|studio|58|62/);
+});
+
+test("locação com imóvel usa condições de locação e preserva o link público", () => {
+  const message = leadGreeting("Ana", { ...context, propertyCode: "BBC002", propertyTitle: "Casa no Alphaville" }, afternoon);
+  assert.match(message, /imovel\/bbc002/);
+  assert.match(message, /condições de locação/);
+  assert.doesNotMatch(message, /condições de compra/);
+});
+
+test("sem referência válida não inventa link ou imóvel", () => {
+  for (const code of [undefined, "GERAL", "../admin", "https://example.test", "BBA109?origem=crm"]) {
+    const message = leadGreeting("Ana", { ...context, propertyCode: code }, afternoon);
+    assert.doesNotMatch(message, /https:\/\/|Separei o link/);
+  }
+});
+
+
+test("casa BBC109 usa título real e preferência por visita", () => {
+  const message = leadGreeting("Marina Silva", {
+    sourcePage: "/meta-ads/formularios/test", consultantName: "Bonilha",
+    propertyCode: "BBC109", propertyTitle: "Casa à venda no Jardim Ismênia em São José dos Campos",
+    notes: "Como você prefere continuar?: agendar_visita",
+  }, afternoon);
+  assert.match(message, /Olá, Marina!/);
+  assert.match(message, /na casa no Jardim Ismênia em São José dos Campos/);
+  assert.ok(message.includes("/imovel/bbc109"));
+  assert.match(message, /Qual dia e horário ficam melhores/);
+  assert.doesNotMatch(message, /ou prefere|Alta Vista|Belle Mont/);
+});
+
+test("conversar antes da visita não presume agendamento", () => {
+  const message = leadGreeting("Ana", {
+    sourcePage: "/meta-ads/formularios/test", propertyCode: "BBC109",
+    notes: "Considerando o valor, qual é seu interesse nesta residência?: 2. Quero conversar com um consultor antes de agendar uma visita.",
+  }, afternoon);
+  assert.match(message, /prefere receber mais informações/);
+  assert.doesNotMatch(message, /Qual dia e horário/);
 });
