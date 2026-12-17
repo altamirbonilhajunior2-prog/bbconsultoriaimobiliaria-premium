@@ -726,7 +726,7 @@ export default async function PropertyPage({
 
   const { id } = await params;
   const session = await auth();
-  const fromCRM = (await searchParams).origem === "crm" || ["ADMIN", "CAPTADOR"].includes(session?.user?.role ?? "");
+  const fromCRM = (await searchParams).origem === "crm" && ["ADMIN", "CAPTADOR"].includes(session?.user?.role ?? "");
 
 
 
