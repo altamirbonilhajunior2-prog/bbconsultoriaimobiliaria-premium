@@ -1,10 +1,11 @@
+import { advancedFilterKeys, matchesAdvancedFilters, readAdvancedFilters, type AdvancedProperty } from "../property-advanced-filters";
 import { matchesAdminPropertySearch } from "./property-search";
 
-export const filterKeys = ["q", "finalidade", "tipo", "categoria", "estado", "cidade", "bairro", "condominio", "dormitorios", "valorMin", "valorMax", "uso", "perfil", "areaMin", "areaMax", "status", "publicacao", "destaque"] as const;
+export const filterKeys = ["q", "finalidade", "tipo", "categoria", "estado", "cidade", "bairro", "condominio", "dormitorios", "valorMin", "valorMax", "uso", "perfil", "status", "publicacao", "destaque", "corretor", ...advancedFilterKeys] as const;
 export type PropertyFilters = Record<(typeof filterKeys)[number], string>;
-export type PropertyFacets = { state: string; city: string; neighborhood: string; development: string | null; propertyType: string; category: string };
+export type PropertyFacets = { state: string; city: string; neighborhood: string; development: string | null; propertyType: string; category: string; captor?: { id: number; name: string } | null; coCaptor?: { id: number; name: string } | null };
 type NumericValue = { toString(): string } | number | null;
-type FilterableProperty = PropertyFacets & {
+type FilterableProperty = PropertyFacets & AdvancedProperty & {
   code: string; title: string; purpose: string; propertyUse: string | null;
   opportunityProfiles: string[]; bedrooms: number; status: string;
   published: boolean; highlight: boolean; price: NumericValue; rentalPrice: NumericValue;
@@ -16,10 +17,10 @@ export const adminPropertyStatuses: Record<string, string> = { DISPONIVEL: "Disp
 export const adminOpportunityProfiles: Record<string, string> = { MORADIA: "Moradia", INVESTIMENTO: "Investimento", RENDA: "Renda", VALORIZACAO: "Valorização", LANCAMENTO: "Lançamento" };
 
 export function readPropertyFilters(params: Record<string, string | string[] | undefined>): PropertyFilters {
-  return Object.fromEntries(filterKeys.map(key => {
+  return { ...Object.fromEntries(filterKeys.map(key => {
     const value = params[key];
     return [key, (Array.isArray(value) ? value[0] ?? "" : value ?? "").trim().slice(0, 180)];
-  })) as PropertyFilters;
+  })), ...readAdvancedFilters(params) } as PropertyFilters;
 }
 
 export function normalizeFilter(value: string) {
@@ -50,11 +51,11 @@ export function matchesAdminPropertyFilters(property: FilterableProperty, filter
   const textFields = { tipo: property.propertyType, categoria: property.category, estado: property.state, cidade: property.city, bairro: property.neighborhood, condominio: property.development, uso: property.propertyUse, status: property.status };
   for (const key of Object.keys(textFields) as (keyof typeof textFields)[]) if (!matchesText(textFields[key], filters[key])) return false;
   if (filters.perfil && !property.opportunityProfiles.includes(filters.perfil)) return false;
-  if (filters.dormitorios && (filters.dormitorios === "4+" ? property.bedrooms < 4 : property.bedrooms !== Number(filters.dormitorios))) return false;
+  if (filters.dormitorios && (filters.dormitorios.endsWith("+") ? property.bedrooms < Number.parseInt(filters.dormitorios, 10) : property.bedrooms !== Number(filters.dormitorios))) return false;
   if (filters.publicacao && filters.publicacao !== (property.published ? "publicado" : "nao-publicado")) return false;
   if (filters.destaque && filters.destaque !== (property.highlight ? "sim" : "nao")) return false;
   const prices = filters.finalidade === "LOCACAO" || property.purpose === "LOCACAO" ? [property.rentalPrice] : filters.finalidade === "VENDA" || property.purpose === "VENDA" ? [property.price] : [property.price, property.rentalPrice];
   if (!matchesRange(prices, filters.valorMin, filters.valorMax)) return false;
-  const areas = ["TERRENO", "RURAL"].includes(property.propertyType) ? [property.landArea] : [property.area, ...property.areaOptions];
-  return matchesRange(areas, filters.areaMin, filters.areaMax);
+  if (filters.corretor && ![property.captor?.id, property.coCaptor?.id].some(id => String(id) === filters.corretor)) return false;
+  return matchesAdvancedFilters(property, filters);
 }

@@ -1,3 +1,4 @@
+import { matchesAdvancedFilters, readAdvancedFilters, hasAdvancedFilters } from "../../lib/property-advanced-filters";
 import { formatAreaOptions } from "../../lib/property-area-options";
 import { matchesPropertyUseFilter } from "../../lib/property-use";
 import type { Metadata } from "next";
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
 
 type ComprarPageProps = {
   searchParams: Promise<{
+    [key: string]: string | string[] | undefined;
     finalidade?: string | string[];
     estado?: string | string[];
     cidade?: string | string[];
@@ -186,6 +188,7 @@ function matchesBedroomFilter(
   propertyBedrooms: number,
   selectedBedrooms: string,
 ) {
+  if (/^[1-9]\d*\+$/.test(selectedBedrooms)) return propertyBedrooms >= Number.parseInt(selectedBedrooms, 10);
   if (
     selectedBedrooms === "4+"
   ) {
@@ -489,7 +492,9 @@ export default async function ComprarPage({
       ],
     );
 
+  const advancedFilters = readAdvancedFilters(params);
   const hasActiveFilters =
+    hasAdvancedFilters(advancedFilters) ||
     Boolean(propertyUse) ||
     hasPurposeFilter ||
     hasStateFilter ||
@@ -506,6 +511,7 @@ export default async function ComprarPage({
     await prisma.property.findMany({
       where: {
         published: true,
+        status: "DISPONIVEL",
 
         purpose: {
           in: [
@@ -550,6 +556,7 @@ export default async function ComprarPage({
   const filteredProperties =
     databaseProperties.filter(
       (property) => {
+        if (!matchesAdvancedFilters(property, advancedFilters)) return false;
         if (
           hasPurposeFilter &&
           purpose

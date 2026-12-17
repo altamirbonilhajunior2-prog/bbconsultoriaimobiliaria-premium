@@ -271,6 +271,9 @@ export default async function AdminImoveisPage({ searchParams }: {
         propertyUse: true,
         opportunityProfiles: true,
         bedrooms: true,
+        suites: true, bathrooms: true, parking: true, features: true, tag: true,
+        captor: { select: { id: true, name: true } },
+        coCaptor: { select: { id: true, name: true } },
         area: true,
         areaOptions: true,
         landArea: true,
@@ -340,7 +343,7 @@ export default async function AdminImoveisPage({ searchParams }: {
           </Link>
         </div>
 
-        <PropertyFilters key={JSON.stringify(filters)} initial={filters} properties={properties.map(({ state, city, neighborhood, development, propertyType, category }) => ({ state, city, neighborhood, development, propertyType, category }))} count={filteredProperties.length} total={properties.length} />
+        <PropertyFilters key={JSON.stringify(filters)} initial={filters} properties={properties.map(({ state, city, neighborhood, development, propertyType, category, captor, coCaptor }) => ({ state, city, neighborhood, development, propertyType, category, captor, coCaptor }))} count={filteredProperties.length} total={properties.length} />
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="border border-white/10 bg-[#0b0b0b] p-6">

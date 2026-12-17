@@ -1,5 +1,7 @@
 "use client";
 
+import AdvancedPropertyFilters from "./AdvancedPropertyFilters";
+import { advancedFilterKeys, readAdvancedFilters, hasAdvancedFilters, advancedFilterError, clearBuildingFilters, type AdvancedFilters } from "../../lib/property-advanced-filters";
 import { propertyUseLabels } from "../../lib/property-use";
 import { normalizePropertyReference } from "../../lib/property-reference";
 
@@ -84,9 +86,9 @@ const allValuesLabel = "Qualquer valor";
 const allProfilesLabel = "Todos os perfis";
 
 const bedroomOptions = [
-  { value: "1", label: "01" },
-  { value: "2", label: "02" },
-  { value: "3", label: "03" },
+  { value: "1+", label: "1 ou mais" },
+  { value: "2+", label: "2 ou mais" },
+  { value: "3+", label: "3 ou mais" },
   { value: "4+", label: "04 ou mais" },
 ];
 
@@ -138,9 +140,16 @@ export default function PropertySearch({
   showCustomSearchCTA = false,
   searchState,
 }: PropertySearchProps) {
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [advanced, setAdvanced] = useState(() => readAdvancedFilters(Object.fromEntries(advancedFilterKeys.map(key => [key, searchParams.getAll(key)]))));
+  const [showMoreFilters, setShowMoreFilters] = useState(() => hasAdvancedFilters(readAdvancedFilters(Object.fromEntries(advancedFilterKeys.map(key => [key, searchParams.getAll(key)])))));
+  useEffect(() => {
+    const next = readAdvancedFilters(Object.fromEntries(advancedFilterKeys.map(key => [key, searchParams.getAll(key)])));
+    setAdvanced(next);
+    if (hasAdvancedFilters(next)) setShowMoreFilters(true);
+  }, [searchParams]);
+  const changeAdvanced = (key: keyof AdvancedFilters, value: string) => setAdvanced(current => ({ ...current, [key]: value }));
   const [reference, setReference] = useState(searchParams.get("referencia") || "");
 
   useEffect(() => {
@@ -250,6 +259,10 @@ export default function PropertySearch({
   ] = useState<string[]>(
     initialPropertyTypes,
   );
+
+  const landOnly = selectedPropertyTypes.length > 0 && selectedPropertyTypes.every(type => type === "Terreno");
+  const effectiveAdvanced = landOnly ? clearBuildingFilters(advanced) : advanced;
+  const advancedFields = <AdvancedPropertyFilters value={effectiveAdvanced} onChange={changeAdvanced} landOnly={landOnly} />;
 
   const [propertyUse, setPropertyUse] = useState(searchParams.get("uso") || "");
 
@@ -447,7 +460,7 @@ export default function PropertySearch({
     selectedPropertyTypes.some(
       (item) =>
         item === "Casa" ||
-        item === "Apartamento",
+        item === "Apartamento" || isRuralPropertyType(item) || item === "Pousada" || item === "Hotel",
     );
 
   useEffect(() => {
@@ -794,8 +807,10 @@ export default function PropertySearch({
       return;
     }
 
+    if (advancedFilterError(effectiveAdvanced)) { setShowMoreFilters(true); return; }
     const params =
       new URLSearchParams();
+    for (const key of advancedFilterKeys) if (effectiveAdvanced[key]) params.set(key, effectiveAdvanced[key]);
 
     if (propertyUse) params.set("uso", propertyUse);
 
@@ -1292,6 +1307,7 @@ export default function PropertySearch({
                     }
                   </option>
 
+                  {/^\d+$/.test(bedroom) && <option value={bedroom}>{bedroom} dormitórios (exatos)</option>}
                   {bedroomOptions.map(
                     (item) => (
                       <option
@@ -1407,6 +1423,7 @@ export default function PropertySearch({
             {categoryField}
             {bedroomsField}
             {valueField}
+            <div className="sm:col-span-2 lg:col-span-4">{advancedFields}</div>
             <button type="submit" className="min-h-12 bg-[#ddb461] px-6 text-xs font-bold uppercase tracking-[0.12em] text-black transition hover:bg-[#edc876] sm:col-span-2 lg:col-span-4">Buscar com estes filtros</button>
           </div>
         </form>
@@ -1432,6 +1449,10 @@ export default function PropertySearch({
             {bedroomsField}
             {valueField}
 
+            <div className="md:col-span-2 xl:col-span-3 2xl:col-span-5">
+              <button type="button" aria-expanded={showMoreFilters} aria-controls="search-more-filters" onClick={() => setShowMoreFilters(!showMoreFilters)} className="min-h-11 text-sm font-semibold text-amber-400">{showMoreFilters ? "Menos filtros −" : "Mais filtros +"}</button>
+              <div id="search-more-filters" hidden={!showMoreFilters} className="border-t border-white/10 pt-5">{advancedFields}</div>
+            </div>
             {showCustomSearchCTA ? (
               <div className="grid gap-5 md:col-span-2 xl:col-span-3 xl:grid-cols-2 2xl:col-span-5">
                 <div className="flex items-end">
