@@ -10,10 +10,10 @@ const data = (): OlxProperty[] => OLX_SELECTION.map((s, i) => ({
   condominium:450, showCondominium:true, iptu:1200, iptuPeriod:null,
   images:s.photoIds.map(id => ({ id, url:`https://example.com/${id}.jpg?a=1&b=2`, isAiGenerated:false })),
 }));
-test("exactly five approved listings, 55 ordered photos, 5 covers and one highlight", () => {
+test("exactly five approved listings, 91 ordered photos, 5 covers and one highlight", () => {
   const xml = buildOlxFeed(data(), OLX_SELECTION);
   assert.equal((xml.match(/<Listing>/g)||[]).length,5);
-  assert.equal((xml.match(/medium="image"/g)||[]).length,55);
+  assert.equal((xml.match(/medium="image"/g)||[]).length,91);
   assert.equal((xml.match(/primary="true"/g)||[]).length,5);
   assert.equal((xml.match(/<PublicationType>PREMIUM/g)||[]).length,1);
   assert.ok(xml.includes('B&amp;B'));
