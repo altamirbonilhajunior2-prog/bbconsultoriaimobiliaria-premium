@@ -20,16 +20,17 @@ const context: LeadGreetingContext = {
   ].join("\n"),
 };
 
-test("locação usa respostas, pergunta só orçamento ausente e não inclui notas privadas", () => {
+test("locação usa respostas em tom leve sem perguntar localização já preenchida nem incluir notas privadas", () => {
   const before = JSON.stringify(context);
   const message = leadGreeting("Nilda Cordeiro", context, afternoon);
   assert.match(message, /Olá, Nilda! Boa tarde/);
   assert.match(message, /Sou o Bonilha, da B&B/);
-  assert.match(message, /para alugar, para morar/);
+  assert.match(message, /para alugar e morar/);
   assert.match(message, /Jardim das Indústrias/);
   assert.match(message, /90 m²/);
-  assert.match(message, /quero comprar ou alugar em breve/);
-  assert.match(message, /Qual faixa de aluguel/);
+  assert.match(message, /pretende alugar em breve/);
+  assert.match(message, /Me conta um pouco mais/);
+  assert.doesNotMatch(message, /Tem algum bairro/);
   assert.doesNotMatch(message, /example|interna|99.999|segredo|_/);
   assert.equal(JSON.stringify(context), before);
   const href = new URL(clientWhatsAppUrl("Nilda", "12999990000", false, message)!);
@@ -45,7 +46,7 @@ test("Google respeita valor já preenchido e pergunta localização ausente", ()
   assert.match(message, /Sou Ana, da B&B/);
   assert.match(message, /750 mil/);
   assert.match(message, /3 dormitórios/);
-  assert.match(message, /bairro ou região/);
+  assert.match(message, /bairro de preferência/);
   assert.doesNotMatch(message, /Qual faixa|Bonilha/);
 });
 
@@ -55,7 +56,7 @@ test("imóvel específico usa referência e não inventa preço ou característi
     propertyCode: "BBA999", propertyTitle: "Duplex de exemplo",
   }, afternoon);
   assert.match(message, /Duplex de exemplo \(BBA999\)/);
-  assert.match(message, /Gostaria de mais informações/);
+  assert.match(message, /Me conta um pouco mais/);
   assert.match(message, /https:\/\/www\.bbconsultoriaimoveis\.com\.br\/imovel\/bba999/);
   assert.doesNotMatch(message, /R\$|58|62|disponível|quartos/);
 });
@@ -64,7 +65,7 @@ test("saudação respeita horário de São Paulo e dados ausentes têm alternati
   for (const [iso, expected] of [["2026-12-14T14:59:00Z", "Bom dia"], ["2026-12-14T15:00:00Z", "Boa tarde"], ["2026-12-14T21:00:00Z", "Boa noite"]]) {
     const message = leadGreeting("Lauro", { sourcePage: "/contato", notes: null, consultantName: "Bonilha" }, new Date(iso));
     assert.ok(message.includes(expected));
-    assert.match(message, /Me conta por aqui\?/);
+    assert.match(message, /Me conta um pouco mais do que você procura\?/);
   }
 });
 
@@ -77,12 +78,12 @@ test("contatado continua sem mensagem inicial e sem disparo automático", () => 
 test("OLX não trata recado livre como resposta do formulário", () => {
   const message = leadGreeting("Ana", { sourcePage: "/grupo-olx/leads/test", notes: "Mensagem: texto privado\nTipo de imóvel: não usar" }, afternoon);
   assert.doesNotMatch(message, /privado|não usar/);
-  assert.match(message, /Me conta por aqui/);
+  assert.match(message, /Me conta um pouco mais/);
 });
 
 test("quando localização e valor constam no perfil não repete perguntas", () => {
   const message = leadGreeting("Ana", { ...context, notes: context.notes + "\nQual faixa de preço você procura?: Até R$ 3 mil" }, afternoon);
-  assert.match(message, /Posso buscar algumas opções/);
+  assert.match(message, /Tem algo que não pode faltar no imóvel/);
   assert.doesNotMatch(message, /Qual faixa|Tem algum bairro/);
 });
 
@@ -96,28 +97,28 @@ test("Alta Vista reconhece finalidade e prazo da Meta e inclui apenas o link pú
   assert.match(message, /no Alta Vista, no Urbanova, para morar/);
   assert.match(message, /pretende comprar em breve/);
   assert.match(message, /fotos e os detalhes dos apartamentos:\nhttps:\/\/www\.bbconsultoriaimoveis\.com\.br\/imovel\/bba109/);
-  assert.match(message, /prefere receber mais informações por aqui/);
+  assert.match(message, /Me conta um pouco mais/);
   assert.doesNotMatch(message, /prefere agendar|Quer que eu te passe/);
   assert.doesNotMatch(message, /example|interna|receber_informa|origem=crm|\/admin/);
   const href = new URL(clientWhatsAppUrl("David", "21999990000", false, message)!);
   assert.equal(href.searchParams.get("text"), message);
 });
 
-test("Belle Mont oferece informações e plantas com link do duplex sem inventar finalidade", () => {
+test("Belle Mont mantém link do duplex com fechamento padronizado sem inventar finalidade", () => {
   const message = leadGreeting("Gabrielle", {
     sourcePage: "/meta-ads/formularios/test", notes: null, consultantName: "Bonilha",
     propertyCode: "bba137", propertyTitle: "Belle Mont",
   }, afternoon);
   assert.match(message, /no Belle Mont, em Campos do Jordão/);
   assert.match(message, /imovel\/bba137/);
-  assert.match(message, /mais informações e as plantas dos apartamentos para você conhecer melhor/);
+  assert.match(message, /Assim consigo separar opções que combinem com você/);
   assert.doesNotMatch(message, /para morar|para investir|R\$|studio|58|62/);
 });
 
-test("locação com imóvel usa condições de locação e preserva o link público", () => {
+test("locação com imóvel preserva intenção, respostas e link público", () => {
   const message = leadGreeting("Ana", { ...context, propertyCode: "BBC002", propertyTitle: "Casa no Alphaville" }, afternoon);
   assert.match(message, /imovel\/bbc002/);
-  assert.match(message, /condições de locação/);
+  assert.match(message, /pretende alugar em breve/);
   assert.doesNotMatch(message, /condições de compra/);
 });
 
@@ -147,6 +148,24 @@ test("conversar antes da visita não presume agendamento", () => {
     sourcePage: "/meta-ads/formularios/test", propertyCode: "BBC109",
     notes: "Considerando o valor, qual é seu interesse nesta residência?: 2. Quero conversar com um consultor antes de agendar uma visita.",
   }, afternoon);
-  assert.match(message, /prefere receber mais informações/);
+  assert.match(message, /Me conta um pouco mais/);
   assert.doesNotMatch(message, /Qual dia e horário/);
+});
+
+test("Marcelo recebe o texto aprovado, adaptado às respostas do Google", () => {
+  const message = leadGreeting("Marcelo Silva", {
+    sourcePage: "/google-ads/formularios/test", consultantName: "Bonilha", propertyCode: "GERAL",
+    notes: "Finalidade de utilização: Moradia\nQuantos quartos você gostaria de ter?: 3 dormitórios\nQual faixa de preço você está procurando?: De R$ 1 milhão a R$ 2 milhões\nQuando você pretende fazer a compra?: Quero comprar em breve",
+  }, afternoon);
+  assert.equal(message, "Olá, Marcelo! Boa tarde, tudo bem? Sou o Bonilha, da B&B Consultoria Imobiliária.\n\nVi que você procura um imóvel para morar, com 3 dormitórios, na faixa de R$ 1 milhão a R$ 2 milhões, e pretende comprar em breve.\n\nMe conta um pouco mais do que você procura? Tem algum bairro de preferência ou algo que não pode faltar no imóvel? Assim consigo separar opções que combinem com você.");
+});
+
+test("não transforma prazo negativo ou livre em intenção de comprar agora", () => {
+  const message = leadGreeting("João", {
+    sourcePage: "/google-ads/formularios/test", notes: "Prazo de compra: Não pretendo comprar em breve\nFinalidade: Investimento\nFaixa de valor: Acima de R$ 2 milhões",
+  }, afternoon);
+  assert.match(message, /para investir/);
+  assert.match(message, /com orçamento acima de R\$ 2 milhões/);
+  assert.doesNotMatch(message, /você pretende comprar em breve/);
+  assert.match(message, /Não pretendo comprar em breve/);
 });
