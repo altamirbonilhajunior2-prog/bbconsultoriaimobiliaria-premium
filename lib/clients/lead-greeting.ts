@@ -25,6 +25,17 @@ function preference(value: string) {
   return result.includes(" ") ? result : result.replaceAll("_", " ");
 }
 
+function withoutFinalPunctuation(value: string) {
+  return value.replace(/[.!?]+$/, "");
+}
+
+function budgetPhrase(value: string) {
+  const budget = withoutFinalPunctuation(value);
+  if (/^at[eé](?:\s|$)/i.test(budget)) return `com orçamento de ${budget.charAt(0).toLowerCase()}${budget.slice(1)}`;
+  if (/^acima de\b/i.test(budget)) return `com orçamento ${budget.charAt(0).toLowerCase()}${budget.slice(1)}`;
+  return `na faixa de ${budget.replace(/^de\s+/i, "")}`;
+}
+
 export function greetingForTime(now = new Date()) {
   const hour = Number(new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Sao_Paulo", hour: "numeric", hourCycle: "h23",
@@ -80,47 +91,52 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
         : houseLocation && title.length <= 180 ? `na casa ${houseLocation}`
           : title && title.length <= 180 ? `em ${title} (${code})` : `no imóvel ${code}`;
     paragraphs.push(`Vi seu interesse ${interest}${purposeText ? `, ${purposeText}` : ""}.`);
-  } else if (rent || buy || purposeText) {
-    paragraphs.push(`Vi que você procura um imóvel${rent ? " para alugar" : buy ? " para comprar" : ""}${purposeText ? `, ${purposeText}` : ""}.`);
   }
   const timing = normalize(fields.timing ?? "");
-  const timingText = !fields.timing ? "" : property && /em breve/.test(timing)
-    ? `Vi também que você pretende ${rent ? "alugar" : /comprar/.test(timing) || buy ? "comprar" : "encontrar seu imóvel"} em breve.`
-    : property && /proximos meses/.test(timing)
-      ? "Vi também que você está se planejando para os próximos meses."
-      : property && /conhecendo.*opcoes/.test(timing)
-        ? "Vi que você ainda está conhecendo as opções."
-        : `Sobre o prazo, você comentou: ${fields.timing.replace(/[.!?]+$/, "")}.`;
+  const timingText = /^(?:quero |pretendo )?(?:comprar|alugar|comprar ou alugar) em breve[.!]?$/.test(timing)
+    ? `pretende ${rent ? "alugar" : buy || /comprar/.test(timing) && !/ou alugar/.test(timing) ? "comprar" : "encontrar seu imóvel"} em breve`
+    : /^(?:estou me planejando para os |nos |para os )?proximos meses[.!]?$/.test(timing)
+      ? "está se planejando para os próximos meses"
+      : /^(?:ainda )?estou conhecendo as opcoes[.!]?$/.test(timing)
+        ? "ainda está conhecendo as opções" : "";
+  const profile = withoutFinalPunctuation(fields.profile ?? "");
+  const simpleTypes: Record<string, string> = {
+    apartamento: "um apartamento", casa: "uma casa", terreno: "um terreno",
+    cobertura: "uma cobertura", chacara: "uma chácara", sobrado: "um sobrado",
+  };
+  const simpleType = simpleTypes[normalize(profile)];
+  const rooms = withoutFinalPunctuation(fields.rooms ?? "");
+  // Structured choices can form a sentence; preserve free-text preferences as
+  // supplied instead of guessing which part is a neighborhood or a feature.
+  const simpleRooms = /^\d+\s*(?:ou mais\s+)?(?:dormit[oó]rios?|quartos?)(?:\s*[,;—-].*)?$/i.test(rooms);
+  if (!property && (rent || buy || purposeText || profile || rooms || fields.budget || fields.location || fields.timing)) {
+    let sentence = `Vi que você procura ${simpleType ?? "um imóvel"}`;
+    sentence += rent ? ` para alugar${purposeText ? ` e ${purposeText.replace(/^para /, "")}` : ""}`
+      : purposeText ? ` ${purposeText}` : buy ? " para comprar" : "";
+    if (simpleRooms) sentence += `, com ${rooms}`;
+    if (fields.budget) sentence += `, ${budgetPhrase(fields.budget)}`;
+    if (timingText) sentence += `, e ${timingText}`;
+    paragraphs.push(`${sentence}.`);
+  }
   const details = [
-    fields.profile && `Você indicou este perfil: ${fields.profile.replace(/[.!?]+$/, "")}.`,
-    fields.rooms && `Sobre dormitórios e características: ${fields.rooms.replace(/[.!?]+$/, "")}.`,
-    fields.location && `Sua preferência de localização é ${fields.location.replace(/[.!?]+$/, "")}.`,
-    fields.budget && `A faixa de valor que você informou é ${fields.budget.replace(/[.!?]+$/, "")}.`,
-    timingText,
+    profile && (property || !simpleType) && `Você comentou que procura: ${profile}.`,
+    rooms && (property || !simpleRooms) && `Sobre as características, você comentou: ${rooms}.`,
+    fields.location && `Vi também sua preferência por ${withoutFinalPunctuation(fields.location)}.`,
+    property && fields.budget && `Você procura opções ${budgetPhrase(fields.budget)}.`,
+    property && timingText && `Vi também que você ${timingText}.`,
+    fields.timing && !timingText && `Sobre quando pretende se mudar, você comentou: ${withoutFinalPunctuation(fields.timing)}.`,
   ].filter(Boolean);
   if (details.length) paragraphs.push(details.join(" "));
-  // Ask for a genuinely missing detail; never repeat a completed field.
   if (property) {
     const link = `https://www.bbconsultoriaimoveis.com.br/imovel/${encodeURIComponent(code.toLowerCase())}`;
     paragraphs.push(`Separei o link para você conhecer as fotos e os detalhes${code === "BBA109" || code === "BBA137" ? " dos apartamentos" : " do imóvel"}:\n${link}`);
-    const continuation = normalize(fields.continuation ?? "");
-    const wantsInformation = /informa|conversar|consultor/.test(continuation);
-    const wantsVisit = !wantsInformation && /visita/.test(continuation) && !/nao|antes/.test(continuation);
-    paragraphs.push(wantsVisit
-      ? "Vi que você gostaria de agendar uma visita. Qual dia e horário ficam melhores para você?"
-      : wantsInformation
-        ? "Vi que você prefere receber mais informações por aqui. Tem algum detalhe que gostaria de saber primeiro?"
-        : code === "BBA137"
-      ? "Gostaria que eu te enviasse mais informações e as plantas dos apartamentos para você conhecer melhor?"
-      : rent
-        ? "Quer que eu te passe também mais informações e as condições de locação por aqui?"
-        : code === "BBA109"
-          ? "Quer que eu te passe também as opções disponíveis e as condições de compra por aqui?"
-          : `Gostaria de mais informações sobre o imóvel e as condições${buy || /à venda/i.test(context.propertyTitle ?? "") ? " de compra" : " disponíveis"}, ou prefere agendar uma visita?`);
   }
-  else if (!details.length && !rent && !buy && !purposeText) paragraphs.push("Recebemos seu contato e gostaria de saber um pouco mais sobre o imóvel que você procura. Me conta por aqui?");
-  else if (!fields.budget) paragraphs.push(rent ? "Qual faixa de aluguel você tem em mente? Assim consigo buscar opções que façam sentido para você." : "Qual faixa de valor você tem em mente? Assim consigo buscar opções que façam sentido para você.");
-  else if (!fields.location && !/cidade|bairro|localizacao/.test(normalize(summary?.answers.find(item => preference(item.answer) === fields.profile)?.question ?? ""))) paragraphs.push("Tem algum bairro ou região de preferência?");
-  else paragraphs.push("Posso buscar algumas opções nesse perfil e te mandar por aqui?");
+  const hasLocation = Boolean(property || fields.location || /cidade|bairro|localizacao/.test(normalize(summary?.answers.find(item => preference(item.answer) === fields.profile)?.question ?? "")));
+  const question = hasLocation ? "Tem algo que não pode faltar no imóvel?" : "Tem algum bairro de preferência ou algo que não pode faltar no imóvel?";
+  paragraphs.push(`Me conta um pouco mais do que você procura? ${question} Assim consigo separar opções que combinem com você.`);
+  const continuation = normalize(fields.continuation ?? "");
+  if (property && /visita/.test(continuation) && !/informa|conversar|consultor|nao|antes/.test(continuation)) {
+    paragraphs.push("Vi que você gostaria de agendar uma visita. Qual dia e horário ficam melhores para você?");
+  }
   return paragraphs.join("\n\n");
 }
