@@ -1,4 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client";
+import { initialAttendancePrefix } from "./initial-attendance";
 
 export class ContactLeadError extends Error {}
 
@@ -10,6 +11,7 @@ export async function contactLead(
   leadId: number,
   access: { isAdmin: boolean; agentId: number | null },
   now = new Date(),
+  initialMessage?: string,
 ) {
   if (!Number.isSafeInteger(leadId) || leadId <= 0) throw new ContactLeadError("Contato inválido.");
   if (!access.isAdmin && !access.agentId) throw new ContactLeadError("Acesso não autorizado.");
@@ -44,6 +46,10 @@ export async function contactLead(
   }
 
   const propertyRelation = lead.propertyId ? { properties: { create: { propertyId: lead.propertyId } } } : {};
+  // The phone and lead locks above also serialize retries and double clicks.
+  const recordedInitial = initialMessage ? await tx.commercialEvent.findFirst({ where: {
+    leadId: lead.id, type: "CONTATO_REALIZADO", description: { startsWith: initialAttendancePrefix },
+  }, select: { id: true } }) : null;
   if (!lead.clientId) {
     await tx.portalLead.update({ where: { id: lead.id }, data: { clientId } });
     // Keep any already recorded events and associate the original inquiry with its property.
@@ -61,9 +67,11 @@ export async function contactLead(
     await tx.portalLead.update({ where: { id: lead.id }, data: {
       status: "CONTATADO", contactedAt: lead.contactedAt ?? now,
     } });
+  }
+  if ((lead.status === "NOVO" && !recordedInitial) || (initialMessage && !recordedInitial)) {
     await tx.commercialEvent.create({ data: {
       clientId, leadId: lead.id, agentId: access.agentId, type: "CONTATO_REALIZADO",
-      description: "Cliente marcado como contatado no CRM.",
+      description: initialMessage ? `${initialAttendancePrefix}${initialMessage}` : "Cliente marcado como contatado no CRM.",
       eventAt: now, ...propertyRelation,
     } });
   }

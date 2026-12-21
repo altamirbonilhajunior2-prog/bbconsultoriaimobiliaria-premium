@@ -539,7 +539,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                           </h2>
 
                           <p className="mt-3 text-sm text-zinc-400">{formatPhone(lead.phone)}</p>
-                          <div className="mt-3"><AttendClientButton name={lead.name} phone={lead.phone} contacted={lead.status !== "NOVO" || !!lead.contactedAt}
+                          <div className="mt-3"><AttendClientButton leadId={lead.id} name={lead.name} phone={lead.phone} contacted={lead.status !== "NOVO" || !!lead.contactedAt}
                             greetingContext={{ sourcePage: lead.sourcePage, notes: lead.notes, propertyCode: lead.propertyCode, propertyTitle: lead.propertyTitle, consultantName: access.user.name }} /></div>
                         </div>
 
