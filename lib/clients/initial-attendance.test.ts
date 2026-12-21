@@ -5,10 +5,10 @@ import { initialAttendancePrefix, parseInitialAttendance } from "./initial-atten
 
 const access = { isAdmin: true, agentId: 1 };
 const now = new Date("2026-12-21T19:00:00Z");
-const message = "Olá, Rodrigo! Boa tarde, tudo bem?\n\nConheça o Pátio: https://www.bbconsultoriaimoveis.com.br/imovel/bba002";
+const message = "Olá, Cliente de teste! Boa tarde, tudo bem?\n\nConheça o Pátio: https://www.bbconsultoriaimoveis.com.br/imovel/bba002";
 
 function fixture(status = "NOVO", linked: number | null = 17) {
-  const lead = { id: 80, clientId: linked, agentId: 1, status, name: "Rodrigo", phone: "12991330855", propertyId: 2,
+  const lead = { id: 80, clientId: linked, agentId: 1, status, name: "Cliente de teste", phone: "11900000000", propertyId: 2,
     propertyCode: "BBA002", propertyTitle: "Pátio", contactedAt: null as Date | null, createdAt: now };
   const events: { id: number; type: string; description: string; leadId: number; clientId: number; eventAt: Date; properties?: unknown }[] = [];
   const scopes: unknown[] = [];
