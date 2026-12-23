@@ -1,3 +1,4 @@
+import AppointmentAgenda from "../AppointmentAgenda";
 import { OLX_LEADS_SOURCE_PREFIX } from "../../../lib/leads/olx-source";
 import Link from "next/link";
 
@@ -267,6 +268,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
             Novo cliente
           </Link>
         </header>
+        <AppointmentAgenda access={access} />
 
         <form role="search" action="/admin/clientes" method="get" className="mt-8 border border-amber-500/20 bg-[#0b0b0b] p-5">
           {history && <input type="hidden" name="contatos" value="historico" />}

@@ -284,6 +284,7 @@ model Client {
   rentalProposals   PropertyRentalProposal[]
   commercialEvents  CommercialEvent[]
   irisConversations IrisConversation[]
+  appointments ClientAppointment[]
 
   @@index([agentId])
   @@index([name])
@@ -672,6 +673,7 @@ model Agent {
   rentalProposals   PropertyRentalProposal[]
   commercialEvents  CommercialEvent[]
   irisConversations IrisConversation[]
+  createdAppointments ClientAppointment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -998,4 +1000,22 @@ model AdvertisingConsentSession {
   revision Int @default(0)
   activeReceiptId String? @db.Uuid
   lastGrantAt DateTime?
+}
+
+model ClientAppointment {
+  id Int @id @default(autoincrement())
+  clientId Int
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdById Int?
+  createdBy Agent? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  scheduledAt DateTime
+  notes String @default("") @db.Text
+  status String @default("PENDENTE") @db.VarChar(20)
+  result String? @db.Text
+  closedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([clientId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@index([createdById])
 }
