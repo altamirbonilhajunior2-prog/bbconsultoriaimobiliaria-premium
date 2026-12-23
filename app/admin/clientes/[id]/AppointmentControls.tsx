@@ -33,10 +33,11 @@ export function CloseAppointment({ clientId, appointmentId }: { clientId: number
   const [state, action, pending] = useActionState(finishClientAppointment.bind(null, clientId, appointmentId), {});
   return <div className="mt-3">
     {!outcome ? <div className="flex flex-wrap gap-3">
-      <button type="button" className={button} onClick={() => setOutcome("REALIZADO")}>Concluir atendimento</button>
+      <button type="button" className={button} onClick={() => setOutcome("REALIZADO")}>Marcar como realizado</button>
       <button type="button" className="min-h-12 px-3 text-sm text-zinc-300 underline" onClick={() => setOutcome("CANCELADO")}>Cancelar agendamento</button>
     </div> : <form action={action} className="space-y-3">
       <input type="hidden" name="outcome" value={outcome} />
+      <p className="text-sm text-zinc-400">Esta baixa vale apenas para este agendamento. Você pode continuar o atendimento e marcar outro retorno.</p>
       <label className="block text-sm">{outcome === "REALIZADO" ? "Resumo do atendimento *" : "Motivo do cancelamento (opcional)"}
         <textarea name="result" required={outcome === "REALIZADO"} maxLength={5000} value={result} onChange={e => setResult(e.target.value)} className={field} disabled={pending} /></label>
       {state.error && <p role="alert" className="text-sm text-red-300">{state.error}</p>}
