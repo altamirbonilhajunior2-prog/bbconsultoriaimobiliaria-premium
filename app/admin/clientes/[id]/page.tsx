@@ -1,3 +1,5 @@
+import { CloseAppointment } from "./AppointmentControls";
+import { appointmentDate, appointmentReminder } from "../../../../lib/clients/appointments";
 import Link from "next/link";
 import PermanentDeleteClientForm from "./PermanentDeleteClientForm";
 import { setClientActive } from "../../../../lib/clients/activation";
@@ -688,6 +690,7 @@ export default async function ClientePage({
             },
           },
         },
+        appointments: { orderBy: { scheduledAt: "asc" }, include: { createdBy: { select: { id: true, name: true } } } },
         commercialEvents: {
           orderBy: [
             {
@@ -733,6 +736,17 @@ export default async function ClientePage({
   if (!client) {
     notFound();
   }
+  const timeline = [
+    ...client.commercialEvents.map(event => ({ ...event, key: 'event-' + event.id, appointmentLabel: null as string | null, isAppointment: false })),
+    ...client.appointments.flatMap(item => {
+      const base = { id: item.id, key: 'appointment-' + item.id, type: 'CONTATO_REALIZADO' as const, amount: null, properties: [], agent: item.createdBy, isAppointment: true };
+      const status = item.status === 'REALIZADO' ? 'Realizado' : item.status === 'CANCELADO' ? 'Cancelado' : 'Pendente';
+      return [
+        { ...base, eventAt: item.createdAt, appointmentLabel: 'Atendimento agendado', description: 'Agendado para ' + appointmentDate(item.scheduledAt) + ' (Brasília). Status: ' + status + (item.notes ? '\n\n' + item.notes : '') },
+        ...(item.closedAt ? [{ ...base, key: base.key + '-closed', eventAt: item.closedAt, appointmentLabel: item.status === 'REALIZADO' ? 'Atendimento realizado' : 'Agendamento cancelado', description: 'Agendamento de ' + appointmentDate(item.scheduledAt) + (item.result ? '\n\n' + item.result : '') }] : []),
+      ];
+    }),
+  ].sort((a,b) => b.eventAt.getTime() - a.eventAt.getTime() || b.key.localeCompare(a.key));
   const addPresentedAction =
     addPresentedPropertiesAction.bind(
       null,
@@ -757,9 +771,9 @@ export default async function ClientePage({
     client.visits.length +
     client.proposals.length +
     client.rentalProposals.length +
-    client.commercialEvents.length;
+    client.commercialEvents.length + client.appointments.length;
   const latestEvent =
-    client.commercialEvents[0] ??
+    timeline[0] ??
     null;
   const relatedPropertyCodes =
     Array.from(
@@ -1234,6 +1248,13 @@ export default async function ClientePage({
           </div>
           <div className="space-y-6">
             <AttendanceForm clientId={client.id} />
+            {client.appointments.filter(item => item.status === "PENDENTE").map(item => <article key={item.id} id={`agendamento-${item.id}`} className="scroll-mt-6 border border-amber-400/40 bg-[#0a0a0a] p-6">
+              <p className="text-sm font-bold text-amber-400">{appointmentReminder(item.scheduledAt)} · Atendimento agendado</p>
+              <p className="mt-3 text-lg">{appointmentDate(item.scheduledAt)} (Brasília)</p>
+              {item.notes && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-zinc-300">{item.notes}</p>}
+              <CloseAppointment clientId={client.id} appointmentId={item.id} />
+            </article>)}
+
             <article className="border border-amber-500/20 bg-[#0a0a0a] p-6 lg:p-8">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400">
                 Registrar atendimento
@@ -1384,19 +1405,17 @@ export default async function ClientePage({
                 </div>
                 <p className="text-xs text-zinc-500">
                   {
-                    client
-                      .commercialEvents
+                    timeline
                       .length
                   }{" "}
                   evento
-                  {client
-                    .commercialEvents
+                  {timeline
                     .length === 1
                     ? ""
                     : "s"}
                 </p>
               </div>
-              {client.commercialEvents
+              {timeline
                 .length === 0 ? (
                 <div className="py-14 text-center">
                   <p className="font-serif text-2xl text-zinc-300">
@@ -1413,7 +1432,7 @@ export default async function ClientePage({
                 </div>
               ) : (
                 <div className="mt-8">
-                  {client.commercialEvents.map(
+                  {timeline.map(
                     (
                       event,
                       index,
@@ -1428,18 +1447,17 @@ export default async function ClientePage({
                           event.amount,
                         );
                       const attendanceLabel = attendanceHeading(event.type, event.description);
-                      const eventLabel = attendanceLabel ?? commercialEventLabels[event.type];
+                      const eventLabel = event.appointmentLabel ?? attendanceLabel ?? commercialEventLabels[event.type];
                       const eventDescription = attendanceLabel ? event.description?.slice(attendanceLabel.length + 2) : event.description;
                       return (
                         <div
-                          key={event.id}
+                          key={event.key}
                           className="relative grid grid-cols-[22px_1fr] gap-4"
                         >
                           <div className="relative flex justify-center">
                             <span className="relative z-10 mt-1 h-3 w-3 rounded-full border-2 border-amber-400 bg-[#050505]" />
                             {index <
-                            client
-                              .commercialEvents
+                            timeline
                               .length -
                               1 ? (
                               <span className="absolute bottom-0 top-4 w-px bg-white/10" />
@@ -1492,7 +1510,7 @@ export default async function ClientePage({
                                 }
                               </p>
                             ) : null}
-                            {access.isAdmin && <DeleteTimelineEventButton clientId={client.id} eventId={event.id} label={eventLabel} />}
+                            {access.isAdmin && !event.isAppointment && <DeleteTimelineEventButton clientId={client.id} eventId={event.id} label={eventLabel} />}
                             {event.agent ? (
                               <p className="mt-3 text-xs text-zinc-600">
                                 Responsável:{" "}

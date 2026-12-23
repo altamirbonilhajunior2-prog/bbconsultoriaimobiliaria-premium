@@ -1,3 +1,4 @@
+import AppointmentAgenda from "./AppointmentAgenda";
 import Link from "next/link";
 
 import { prisma } from "../../lib/prisma";
@@ -286,6 +287,7 @@ export default async function AdminPage() {
             <LogoutButton />
           </div>
         </header>
+        <AppointmentAgenda access={access} />
 
         {newPortalLeads > 0 ? (
           <section className="mt-8 border border-amber-500 bg-amber-500/10">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ScheduleAppointment } from "./AppointmentControls";
 import { useActionState, useState } from "react";
 import { attendanceKinds } from "../../../../lib/clients/attendance";
 import { registerAttendance, type AttendanceState } from "./attendance-actions";
@@ -23,6 +24,7 @@ export default function AttendanceForm({ clientId }: { clientId: number }) {
       className="mt-5 min-h-12 border border-amber-500 px-5 text-sm font-bold text-amber-400 hover:bg-amber-500 hover:text-black disabled:opacity-50">
       {open ? "Fechar registro" : "Registrar atendimento"}
     </button>
+    <ScheduleAppointment clientId={clientId} />
     {open && <form id="attendance-fields" action={action} className="mt-6 space-y-5">
       <label className="block text-sm text-zinc-300">Tipo de atendimento
         <select name="kind" value={kind} onChange={e => setKind(e.target.value)} className={field} disabled={pending}>
