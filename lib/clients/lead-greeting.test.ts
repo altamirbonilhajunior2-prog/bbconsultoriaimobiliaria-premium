@@ -87,31 +87,44 @@ test("quando localização e valor constam no perfil não repete perguntas", () 
   assert.doesNotMatch(message, /Qual faixa|Tem algum bairro/);
 });
 
-test("Alta Vista reconhece finalidade e prazo da Meta e inclui apenas o link público", () => {
+test("Alta Vista usa o modelo aprovado com finalidade da Meta e link público", () => {
   const message = leadGreeting("David Chagas", {
     sourcePage: "/meta-ads/formularios/test", consultantName: "Bonilha",
     propertyCode: "BBA109", propertyTitle: "Apartamentos à venda no Residencial Alta Vista",
     notes: "Você busca o imóvel para moradia ou investimento?: moradia\nComo você prefere continuar?: receber_informações\nEm que momento está sua busca?: quero_comprar_em_breve\nE-mail: contato@example.test\nObservações: nota interna",
   }, afternoon);
   assert.match(message, /Olá, David! Boa tarde/);
-  assert.match(message, /no Alta Vista, no Urbanova, para morar/);
-  assert.match(message, /pretende comprar em breve/);
+  assert.match(message, /Sou Bonilha, consultor da B&B Consultoria Imobiliária/);
+  assert.match(message, /no Alta Vista, no Urbanova, para moradia/);
   assert.match(message, /fotos e os detalhes dos apartamentos:\nhttps:\/\/www\.bbconsultoriaimoveis\.com\.br\/imovel\/bba109/);
-  assert.match(message, /Me conta um pouco mais/);
-  assert.doesNotMatch(message, /prefere agendar|Quer que eu te passe/);
+  assert.match(message, /Quer que eu te passe também as opções disponíveis e as condições de compra por aqui\?/);
+  assert.doesNotMatch(message, /prefere agendar|Me conta um pouco mais|pretende comprar/);
   assert.doesNotMatch(message, /example|interna|receber_informa|origem=crm|\/admin/);
   const href = new URL(clientWhatsAppUrl("David", "21999990000", false, message)!);
   assert.equal(href.searchParams.get("text"), message);
 });
 
-test("Belle Mont mantém link do duplex com fechamento padronizado sem inventar finalidade", () => {
+test("Pátio usa seu próprio link e só menciona finalidade quando informada", () => {
+  for (const [notes, expected] of [["Finalidade: Investimento", ", para investimento"], [null, ""]] as const) {
+    const message = leadGreeting("Cliente Exemplo", {
+      sourcePage: "/google-ads/formularios/test", notes, consultantName: "Bonilha", propertyCode: "bba002",
+    }, afternoon);
+    assert.match(message, /Olá, Cliente! Boa tarde/);
+    assert.ok(message.includes(`Vi seu interesse no Pátio, em São José dos Campos${expected}. Separei o link`));
+    assert.match(message, /imovel\/bba002/);
+    assert.match(message, /opções disponíveis e as condições de compra por aqui\?/);
+    assert.doesNotMatch(message, /Alta Vista|Belle Mont|apresentação completa|para moradia/);
+  }
+});
+
+test("Belle Mont usa texto aprovado com apresentação, condições e disponibilidade", () => {
   const message = leadGreeting("Gabrielle", {
     sourcePage: "/meta-ads/formularios/test", notes: null, consultantName: "Bonilha",
     propertyCode: "bba137", propertyTitle: "Belle Mont",
   }, afternoon);
   assert.match(message, /no Belle Mont, em Campos do Jordão/);
   assert.match(message, /imovel\/bba137/);
-  assert.match(message, /Assim consigo separar opções que combinem com você/);
+  assert.equal(message, "Olá, Gabrielle! Boa tarde, tudo bem? Sou o Bonilha, da B&B Consultoria Imobiliária.\n\nVi seu interesse no Belle Mont, em Campos do Jordão. Separei o link para você conhecer as fotos e os detalhes dos apartamentos:\nhttps://www.bbconsultoriaimoveis.com.br/imovel/bba137\n\nTambém estou te enviando a apresentação completa do empreendimento para você conhecer melhor.\n\nQuer que eu te passe mais informações sobre as condições de compra e a disponibilidade?");
   assert.doesNotMatch(message, /para morar|para investir|R\$|studio|58|62/);
 });
 

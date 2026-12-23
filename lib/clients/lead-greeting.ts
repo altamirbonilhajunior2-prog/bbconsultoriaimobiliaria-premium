@@ -53,6 +53,16 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
       ? `Sou ${consultant.split(" ")[0]}, da B&B Consultoria Imobiliária.`
       : "Aqui é da B&B Consultoria Imobiliária.";
   const opening = `Olá${firstName ? `, ${firstName}` : ""}! ${greeting}, tudo bem? ${introduction}`;
+  // Belle Mont has an approved opening; the presentation is attached manually
+  // by the consultant in WhatsApp, never sent automatically by this link.
+  if (clean(context.propertyCode ?? "").toUpperCase() === "BBA137") {
+    return [
+      opening,
+      "Vi seu interesse no Belle Mont, em Campos do Jordão. Separei o link para você conhecer as fotos e os detalhes dos apartamentos:\nhttps://www.bbconsultoriaimoveis.com.br/imovel/bba137",
+      "Também estou te enviando a apresentação completa do empreendimento para você conhecer melhor.",
+      "Quer que eu te passe mais informações sobre as condições de compra e a disponibilidade?",
+    ].join("\n\n");
+  }
   const summary = getLeadFormSummary(context.sourcePage, context.notes);
   const fields: Record<string, string> = {};
   // OLX free-form messages are not questionnaire answers.
@@ -79,6 +89,18 @@ export function leadGreeting(name: string, context: LeadGreetingContext, now = n
   const purpose = normalize(fields.purpose ?? "");
   const purposeText = /^(?:moradia|morar)$/.test(purpose) ? "para morar" : /^(?:investimento|investir)$/.test(purpose) ? "para investir" : "";
   const code = clean(context.propertyCode ?? "").toUpperCase();
+  if (code === "BBA109" || code === "BBA002") {
+    const campaignOpening = /\b(?:bonilha|altamir)\b/i.test(consultant)
+      ? opening.replace(introduction, "Sou Bonilha, consultor da B&B Consultoria Imobiliária.")
+      : opening;
+    const interest = code === "BBA109" ? "no Alta Vista, no Urbanova" : "no Pátio, em São José dos Campos";
+    const campaignPurpose = purposeText === "para morar" ? "para moradia" : purposeText === "para investir" ? "para investimento" : "";
+    return [
+      campaignOpening,
+      `Vi seu interesse ${interest}${campaignPurpose ? `, ${campaignPurpose}` : ""}. Separei o link para você conhecer as fotos e os detalhes dos apartamentos:\nhttps://www.bbconsultoriaimoveis.com.br/imovel/${code.toLowerCase()}`,
+      "Quer que eu te passe também as opções disponíveis e as condições de compra por aqui?",
+    ].join("\n\n");
+  }
   const property = code && code !== "GERAL" && /^[A-Z0-9_-]{1,30}$/i.test(code);
   const paragraphs = [opening];
   if (property) {
